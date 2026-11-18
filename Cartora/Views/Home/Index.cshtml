@@ -1,8 +1,40 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Everything you love, delivered";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+}
+
+<section class="hero container">
+    <div class="hero-text">
+        <span class="badge badge-deal">New season</span>
+        <h1>Everything you love, delivered.</h1>
+        <p>Fashion, tech, home and more. Fresh deals every day.</p>
+        <a class="btn btn-primary" href="#latest">Shop now</a>
+        <a class="btn btn-outline" href="#categories">Browse categories</a>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+        <div class="blob"></div>
+    </div>
+</section>
+
+<section class="container block" id="categories">
+    <h2>Shop by category</h2>
+    <div class="grid">
+        <a class="card cat" href="#">Women</a>
+        <a class="card cat" href="#">Men</a>
+        <a class="card cat" href="#">Electronics</a>
+        <a class="card cat" href="#">Home</a>
+    </div>
+</section>
+
+<section class="container block" id="latest">
+    <h2>Latest products</h2>
+    <div class="grid">
+        <article class="card product"><div class="ph"></div><h3>Product name</h3><p>$00.00</p></article>
+        <article class="card product"><div class="ph"></div><h3>Product name</h3><p>$00.00</p></article>
+        <article class="card product"><div class="ph"></div><h3>Product name</h3><p>$00.00</p></article>
+        <article class="card product"><div class="ph"></div><h3>Product name</h3><p>$00.00</p></article>
+    </div>
+</section>

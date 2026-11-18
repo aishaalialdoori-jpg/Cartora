@@ -3,46 +3,89 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Cartora</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@ViewData["Title"] | Cartora</title>
+    <meta name="description" content="Shop fashion, electronics, home and more at Cartora." />
+    <link rel="icon" href="~/images/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Cartora.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Cartora</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+
+    <div class="topbar">
+        <div class="container">
+            <span>Free delivery on orders over 200</span>
+            <span>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a href="/Account/MyAccount">My account</a>
+                }
+                else
+                {
+                    <a href="/Account/Login">Login</a> <span>&middot;</span> <a href="/Account/Register">Register</a>
+                }
+            </span>
+        </div>
+    </div>
+
+    <header class="site-header">
+        <div class="container header-row">
+            <a class="logo" href="/"><img src="~/images/logo.svg" alt="Cartora home" /></a>
+
+            <form class="search" role="search" method="get" action="/Products">
+                <input type="search" name="q" placeholder="Search for products..." aria-label="Search products" />
+                <button type="submit">Search</button>
+            </form>
+
+            <div class="header-actions">
+                <a class="icon-btn" href="/Wishlist" aria-label="Wishlist">&#9825;</a>
+                <a class="icon-btn" href="/Cart" aria-label="Cart">
+                    &#128722;<span class="cart-count" id="cartCount">0</span>
+                </a>
+            </div>
+        </div>
+
+        <nav class="main-nav" aria-label="Main">
+            <div class="container">
+                <a href="/">Home</a>
+                <a href="/Products">All products</a>
+                <a href="/Products?sale=true">Deals</a>
+                <a href="/Products?sort=newest">New arrivals</a>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
         <div class="container">
-            &copy; 2026 - Cartora - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <div>
+                <img src="~/images/logo.svg" alt="Cartora" style="height:38px; background:#fff; padding:6px 10px; border-radius:12px;" />
+                <p>Everything you love, delivered.</p>
+            </div>
+            <div>
+                <h4>Shop</h4>
+                <a href="/Products">All products</a>
+                <a href="/Products?sale=true">Deals</a>
+                <a href="/Products?sort=newest">New arrivals</a>
+            </div>
+            <div>
+                <h4>Help</h4>
+                <a href="#">Shipping</a>
+                <a href="#">Returns</a>
+                <a href="#">FAQ</a>
+                <a href="#">Contact</a>
+            </div>
+            <div>
+                <h4>Payment</h4>
+                <p>Credit card<br />Cash on delivery</p>
+            </div>
+            <div class="copyright">&copy; @DateTime.Now.Year Cartora. All rights reserved.</div>
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
