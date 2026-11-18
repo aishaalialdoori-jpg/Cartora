@@ -76,6 +76,14 @@ namespace Cartora.Controllers
             return View();
         }
 
+        // Shown for 404 (page not found) and other errors
+        public IActionResult Status(int code = 404)
+        {
+            Response.StatusCode = code;
+            ViewData["Code"] = code;
+            return View();
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

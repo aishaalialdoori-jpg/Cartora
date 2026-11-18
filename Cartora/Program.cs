@@ -40,6 +40,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
+app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
+
 app.UseRouting();
 
 app.UseAuthentication();

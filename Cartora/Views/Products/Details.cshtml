@@ -1,0 +1,222 @@
+﻿@model ProductDetailsViewModel
+@using System.Text.Json
+@{
+    var p = Model.Product;
+
+    var images = p.Images.OrderBy(i => i.SortOrder).ToList();
+    if (!images.Any())
+    {
+        images.Add(new ProductImage { ImagePath = "/images/placeholder.svg", AltText = p.Name });
+    }
+    var main = images[0];
+
+    var onSale = p.OldPrice.HasValue && p.OldPrice.Value > p.Price;
+    var percentOff = onSale ? (int)Math.Round((1 - (p.Price / p.OldPrice!.Value)) * 100) : 0;
+    var saved = onSale ? p.OldPrice!.Value - p.Price : 0m;
+
+    var outOfStock = p.StockQuantity <= 0;
+    var lowStock = !outOfStock && p.StockQuantity <= 5;
+    var maxQty = Math.Max(1, Math.Min(p.StockQuantity, 10));
+
+    ViewData["Title"] = p.Name;
+
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var description = string.IsNullOrWhiteSpace(p.Description) ? p.Name : p.Description!;
+    var shortDescription = description.Length > 160 ? description.Substring(0, 157) + "..." : description;
+
+    // Data for search engines (Google can show price and stock in results)
+    var offer = new Dictionary<string, object>
+    {
+        ["@type"] = "Offer",
+        ["price"] = p.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+        ["priceCurrency"] = Store.Value.Currency,
+        ["availability"] = outOfStock ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+        ["url"] = $"{baseUrl}/Products/Details/{p.Slug}"
+    };
+    var schema = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "Product",
+        ["name"] = p.Name,
+        ["description"] = description,
+        ["sku"] = p.Sku,
+        ["image"] = images.Select(i => baseUrl + i.ImagePath).ToList(),
+        ["offers"] = offer
+    };
+    if (!string.IsNullOrEmpty(p.Brand))
+    {
+        schema["brand"] = new Dictionary<string, object> { ["@type"] = "Brand", ["name"] = p.Brand };
+    }
+    var schemaJson = JsonSerializer.Serialize(schema);
+}
+
+@section Head {
+    <meta name="description" content="@shortDescription" />
+    <meta property="og:type" content="product" />
+    <meta property="og:title" content="@p.Name" />
+    <meta property="og:description" content="@shortDescription" />
+    <meta property="og:image" content="@(baseUrl + main.ImagePath)" />
+    <script type="application/ld+json">@Html.Raw(schemaJson)</script>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/product.css" asp-append-version="true" />
+}
+
+<div class="container pd-page">
+
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a><span class="sep">/</span>
+        @if (p.Category != null)
+        {
+            <a href="/Products?category=@p.Category.Slug">@p.Category.Name</a><span class="sep">/</span>
+        }
+        <span class="here">@p.Name</span>
+    </nav>
+
+    <div class="pd-layout">
+
+        <!-- ================= GALLERY ================= -->
+        <div class="gallery" id="gallery" tabindex="0" aria-label="Product photos. Use the left and right arrow keys to change photo.">
+            <div class="gallery-main" id="galleryMain">
+                <img id="mainImage" src="@main.ImagePath" alt="@(main.AltText ?? p.Name)"
+                     onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+
+                @if (onSale) { <span class="badge badge-sale gallery-badge">-@percentOff%</span> }
+
+                @if (images.Count > 1)
+                {
+                    <button type="button" class="g-nav g-prev" id="gPrev" aria-label="Previous photo">&#10094;</button>
+                    <button type="button" class="g-nav g-next" id="gNext" aria-label="Next photo">&#10095;</button>
+                    <span class="g-count" id="gCount">1 / @images.Count</span>
+                }
+            </div>
+
+            @if (images.Count > 1)
+            {
+                <div class="thumbs" id="thumbs">
+                    @for (var i = 0; i < images.Count; i++)
+                    {
+                        <button type="button" class="thumb @(i == 0 ? "active" : "")"
+                                data-index="@i" data-src="@images[i].ImagePath" data-alt="@(images[i].AltText ?? p.Name)"
+                                aria-label="Show photo @(i + 1)">
+                            <img src="@images[i].ImagePath" alt="" loading="lazy"
+                                 onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- ================= INFO ================= -->
+        <div class="pd-info product-info">
+            @if (!string.IsNullOrEmpty(p.Brand)) { <p class="pd-brand">@p.Brand</p> }
+            <h1 class="pd-title">@p.Name</h1>
+
+            <div class="pd-price">
+                <span class="pd-now">@Store.Value.Format(p.Price)</span>
+                @if (onSale)
+                {
+                    <span class="pd-old">@Store.Value.Format(p.OldPrice!.Value)</span>
+                    <span class="pd-save">You save @Store.Value.Format(saved) (@percentOff%)</span>
+                }
+            </div>
+
+            @if (outOfStock)
+            {
+                <div class="stock out">Out of stock</div>
+            }
+            else if (lowStock)
+            {
+                <div class="stock low">Only @p.StockQuantity left, order soon</div>
+            }
+            else
+            {
+                <div class="stock">In stock</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(p.Description))
+            {
+                <p class="pd-desc">@p.Description</p>
+            }
+
+            <div class="buy-row">
+                @if (!outOfStock)
+                {
+                    <div class="qty" role="group" aria-label="Quantity">
+                        <button type="button" id="qtyMinus" aria-label="Decrease quantity">&minus;</button>
+                        <input type="number" id="qty" value="1" min="1" max="@maxQty" inputmode="numeric" aria-label="Quantity" />
+                        <button type="button" id="qtyPlus" aria-label="Increase quantity">+</button>
+                    </div>
+                }
+                <button type="button" class="btn btn-primary add-to-cart" id="addToCartBtn"
+                        data-product-id="@p.Id" disabled="@outOfStock">
+                    @(outOfStock ? "Sold out" : "Add to cart")
+                </button>
+            </div>
+
+            <p class="pd-meta">
+                @if (!string.IsNullOrEmpty(p.Sku)) { <span>SKU: <strong>@p.Sku</strong></span><span> &middot; </span> }
+                @if (p.Category != null) { <span>Category: <a href="/Products?category=@p.Category.Slug">@p.Category.Name</a></span> }
+            </p>
+
+            <div class="info-box">
+                <details open>
+                    <summary>Delivery</summary>
+                    <div class="inner">
+                        Free delivery on orders over @Store.Value.Format(Store.Value.FreeShippingThreshold).
+                        Otherwise delivery is @Store.Value.Format(Store.Value.ShippingFee).
+                    </div>
+                </details>
+                <details>
+                    <summary>Returns</summary>
+                    <div class="inner">
+                        Changed your mind? Return unused items in their original packaging within 14 days.
+                        <em>(Sample text: edit this to match your real return policy.)</em>
+                    </div>
+                </details>
+                <details>
+                    <summary>Payment</summary>
+                    <div class="inner">Pay by credit card or choose cash on delivery at checkout.</div>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= RELATED ================= -->
+    @if (Model.Related.Any())
+    {
+        <section class="block" style="padding-top:2rem;">
+            <div class="section-head"><h2>You may also like</h2></div>
+            <div class="grid">
+                @foreach (var r in Model.Related)
+                {
+                    <partial name="_ProductCard" model="r" />
+                }
+            </div>
+        </section>
+    }
+</div>
+
+<!-- Sticky buy bar (shown on phones only) -->
+<div class="sticky-buy">
+    <span class="sb-price">@Store.Value.Format(p.Price)</span>
+    <button type="button" class="btn btn-primary add-to-cart" data-product-id="@p.Id" disabled="@outOfStock">
+        @(outOfStock ? "Sold out" : "Add to cart")
+    </button>
+</div>
+
+<!-- Full-screen photo viewer -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button type="button" class="lb-close" id="lbClose" aria-label="Close">&times;</button>
+    @if (images.Count > 1)
+    {
+        <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">&#10094;</button>
+        <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Next photo">&#10095;</button>
+    }
+    <img id="lbImage" src="@main.ImagePath" alt="" />
+</div>
+
+@section Scripts {
+    <script src="~/js/product.js" asp-append-version="true"></script>
+}

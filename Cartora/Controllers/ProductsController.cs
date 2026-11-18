@@ -93,5 +93,41 @@ namespace Cartora.Controllers
 
             return View(vm);
         }
+        // /Products/Details/floral-summer-dress
+        public async Task<IActionResult> Details(string id)
+        {
+            var product = await _db.Products
+                .AsNoTracking()
+                .Include(p => p.Images)
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Slug == id && p.IsActive);
+
+            if (product == null)
+                return NotFound();
+
+            // "You may also like": same category first, then fill up with featured items
+            var related = await _db.Products
+                .AsNoTracking()
+                .Include(p => p.Images)
+                .Where(p => p.IsActive && p.Id != product.Id && p.CategoryId == product.CategoryId)
+                .OrderByDescending(p => p.IsFeatured)
+                .Take(4)
+                .ToListAsync();
+
+            if (related.Count < 4)
+            {
+                var skipIds = related.Select(r => r.Id).Append(product.Id).ToList();
+                var extra = await _db.Products
+                    .AsNoTracking()
+                    .Include(p => p.Images)
+                    .Where(p => p.IsActive && !skipIds.Contains(p.Id))
+                    .OrderByDescending(p => p.IsFeatured)
+                    .Take(4 - related.Count)
+                    .ToListAsync();
+                related.AddRange(extra);
+            }
+
+            return View(new ProductDetailsViewModel { Product = product, Related = related });
+        }
     }
 }

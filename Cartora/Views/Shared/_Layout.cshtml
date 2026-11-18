@@ -4,7 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] | Cartora</title>
-    <meta name="description" content="Shop fashion, electronics, home and more at Cartora." />
+    @if (IsSectionDefined("Head"))
+    {
+        @await RenderSectionAsync("Head", required: false)
+    }
+    else
+    {
+        <meta name="description" content="Shop fashion, electronics, home and more at Cartora." />
+    }
     <link rel="icon" href="~/images/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
