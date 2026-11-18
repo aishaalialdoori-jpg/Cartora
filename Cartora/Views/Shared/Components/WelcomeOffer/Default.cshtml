@@ -1,0 +1,47 @@
+﻿@model WelcomeOfferViewModel
+
+<!-- Slim bar: always visible, so the code is never lost -->
+<div class="offer-bar" id="offerBar" role="region" aria-label="Welcome offer">
+    <span class="offer-text">
+        <span aria-hidden="true">&#127873;</span>
+        First order? Get <strong>@Model.DiscountText</strong> with code
+    </span>
+    <button type="button" class="offer-code" data-copy-code="@Model.Code"
+            aria-label="Copy discount code @Model.Code">
+        <span class="oc-code">@Model.Code</span>
+        <span class="oc-label">Copy</span>
+    </button>
+</div>
+
+<!-- Welcome pop-up: shown once, a couple of seconds after the first visit -->
+<div class="offer-modal" id="offerModal" hidden role="dialog" aria-modal="true" aria-labelledby="offerTitle">
+    <div class="offer-card">
+        <button type="button" class="offer-close" data-offer-close aria-label="Close">&times;</button>
+
+        <div class="offer-art" aria-hidden="true">&#127873;</div>
+        <span class="badge badge-deal">Welcome gift</span>
+        <h2 id="offerTitle">Get @Model.DiscountText your first order</h2>
+
+        <p class="offer-sub">
+            Copy your code and paste it at checkout.
+            @if (Model.MinimumText != null)
+            {
+                <span>Valid on orders over @Model.MinimumText.</span>
+            }
+        </p>
+
+        <div class="ticket">
+            <span class="ticket-code">@Model.Code</span>
+            <button type="button" class="btn btn-primary" data-copy-code="@Model.Code">
+                <span class="oc-label">Copy code</span>
+            </button>
+        </div>
+
+        <div class="offer-actions">
+            <a class="btn btn-dark" href="/Products" data-offer-close>Start shopping</a>
+            <button type="button" class="link-btn" data-offer-close>No thanks</button>
+        </div>
+
+        <p class="offer-fine">Don't worry if you close this. Your code stays in the bar at the top of the page.</p>
+    </div>
+</div>
