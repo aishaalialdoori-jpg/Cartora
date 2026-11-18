@@ -1,0 +1,19 @@
+﻿@{
+    ViewData["Title"] = "Your cart";
+}
+
+<div class="container cart-page">
+    <h1>Your cart</h1>
+
+    <div id="cartRoot" aria-live="polite">
+        <p class="cart-loading">Loading your cart...</p>
+    </div>
+
+    <noscript>
+        <p>Please turn on JavaScript in your browser to use the cart.</p>
+    </noscript>
+</div>
+
+@section Scripts {
+    <script src="~/js/cart-page.js" asp-append-version="true"></script>
+}

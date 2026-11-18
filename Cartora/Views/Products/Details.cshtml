@@ -149,8 +149,8 @@
                         <button type="button" id="qtyPlus" aria-label="Increase quantity">+</button>
                     </div>
                 }
-                <button type="button" class="btn btn-primary add-to-cart" id="addToCartBtn"
-                        data-product-id="@p.Id" disabled="@outOfStock">
+            <button type="button" class="btn btn-primary add-to-cart" id="addToCartBtn"
+                data-product-id="@p.Id" data-stock="@p.StockQuantity" disabled="@outOfStock">
                     @(outOfStock ? "Sold out" : "Add to cart")
                 </button>
             </div>
@@ -201,7 +201,7 @@
 <!-- Sticky buy bar (shown on phones only) -->
 <div class="sticky-buy">
     <span class="sb-price">@Store.Value.Format(p.Price)</span>
-    <button type="button" class="btn btn-primary add-to-cart" data-product-id="@p.Id" disabled="@outOfStock">
+    <button type="button" class="btn btn-primary add-to-cart" data-product-id="@p.Id" data-stock="@p.StockQuantity" disabled="@outOfStock">
         @(outOfStock ? "Sold out" : "Add to cart")
     </button>
 </div>

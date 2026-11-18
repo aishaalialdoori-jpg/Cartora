@@ -37,8 +37,8 @@
 
         @if (lowStock) { <p class="pc-low">Only @Model.StockQuantity left</p> }
 
-        <button type="button" class="btn btn-primary pc-add add-to-cart"
-                data-product-id="@Model.Id" disabled="@outOfStock">
+  <button type="button" class="btn btn-primary pc-add add-to-cart"
+                data-product-id="@Model.Id" data-stock="@Model.StockQuantity" disabled="@outOfStock">
             @(outOfStock ? "Sold out" : "Add to cart")
         </button>
     </div>
