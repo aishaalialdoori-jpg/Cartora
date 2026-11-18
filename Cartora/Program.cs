@@ -18,13 +18,16 @@ builder.Services.AddIdentity<Cartora.Models.ApplicationUser, Microsoft.AspNetCor
     options.User.RequireUniqueEmail = true;
 })
     .AddEntityFrameworkStores<Cartora.Data.CartoraDbContext>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddClaimsPrincipalFactory<Cartora.Services.ApplicationUserClaimsPrincipalFactory>();
 
 // Where Identity sends people who must log in or lack permission (pages come in Part 9)
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.SlidingExpiration = true;
 });
 
 var app = builder.Build();

@@ -1,0 +1,66 @@
+﻿@model ProfileViewModel
+@{
+    ViewData["Title"] = "My account";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+}
+
+<div class="container" style="padding:2rem 0 3rem;">
+    <h1>My account</h1>
+
+    @if (TempData["Saved"] is string saved)
+    {
+        <div class="flash" role="status">@saved</div>
+    }
+
+    <div class="account-grid">
+
+        <section class="account-card">
+            <h2>Your details</h2>
+            <form asp-action="MyAccount" method="post">
+                <div asp-validation-summary="ModelOnly" class="form-errors"></div>
+
+                <div class="field">
+                    <label asp-for="FullName"></label>
+                    <input asp-for="FullName" class="input" autocomplete="name" required />
+                    <span asp-validation-for="FullName" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label>Email</label>
+                    <input class="input" value="@Model.Email" readonly />
+                </div>
+
+                <div class="field">
+                    <label asp-for="Phone"></label>
+                    <input asp-for="Phone" class="input" type="tel" autocomplete="tel" />
+                    <span asp-validation-for="Phone" class="field-error"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:auto;">Save changes</button>
+            </form>
+        </section>
+
+        <aside class="account-card">
+            <h2>Account</h2>
+            <ul class="meta-list">
+                <li><span>Account type</span><strong>@Model.AccountType</strong></li>
+                <li><span>Member since</span><strong>@Model.MemberSince.ToString("d MMM yyyy")</strong></li>
+            </ul>
+
+            <div class="quick-links">
+                <a class="btn btn-outline" href="/Orders">My orders</a>
+                <a class="btn btn-outline" href="/Account/ChangePassword">Change password</a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a class="btn btn-dark" href="/Admin">Admin panel</a>
+                }
+                <form asp-action="Logout" method="post">
+                    <button type="submit" class="btn btn-outline" style="width:100%;">Log out</button>
+                </form>
+            </div>
+        </aside>
+    </div>
+</div>

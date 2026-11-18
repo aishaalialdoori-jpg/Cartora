@@ -1,0 +1,40 @@
+﻿@model LoginViewModel
+@{
+    ViewData["Title"] = "Log in";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+}
+
+<div class="container auth-wrap">
+    <div class="auth-card">
+        <h1>Welcome back</h1>
+        <p class="auth-sub">Log in to see your orders and check out faster.</p>
+
+        <form asp-action="Login" method="post">
+            <div asp-validation-summary="ModelOnly" class="form-errors"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="input" type="email" autocomplete="email" required />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="input" autocomplete="current-password" required />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <label class="check-row">
+                <input asp-for="RememberMe" /> Remember me
+            </label>
+
+            <button type="submit" class="btn btn-primary">Log in</button>
+        </form>
+
+        <p class="auth-foot">New to Cartora? <a href="/Account/Register">Create an account</a></p>
+    </div>
+</div>

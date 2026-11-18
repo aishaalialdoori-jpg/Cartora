@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/offer.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
@@ -30,7 +31,19 @@
             <span>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <a href="/Account/MyAccount">My account</a>
+                    var firstName = User.FindFirst("FullName")?.Value?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+
+                    <a href="/Account/MyAccount">@(firstName != null ? "Hi, " + firstName : "My account")</a>
+
+                    if (User.IsInRole("Admin"))
+                    {
+                        <span>&middot;</span> <a href="/Admin">Admin panel</a>
+                    }
+
+                    <span>&middot;</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
+                        <button type="submit" class="logout-btn">Logout</button>
+                    </form>
                 }
                 else
                 {
