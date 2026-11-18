@@ -1,21 +1,74 @@
-using Cartora.Models;
-using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
+using Cartora.Data;
+using Cartora.Models;
+using Cartora.ViewModels;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Cartora.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
+        private readonly CartoraDbContext _db;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(CartoraDbContext db)
         {
-            _logger = logger;
+            _db = db;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            var activeProducts = _db.Products
+                .AsNoTracking()
+                .Include(p => p.Images)
+                .Where(p => p.IsActive);
+
+            var categories = await _db.Categories
+                .AsNoTracking()
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DisplayOrder)
+                .Include(c => c.Products.Where(p => p.IsActive))
+                    .ThenInclude(p => p.Images)
+                .ToListAsync();
+
+            var vm = new HomeViewModel
+            {
+                // Each category tile uses its own picture, or the first product's picture
+                Categories = categories.Select(c => new CategoryTile
+                {
+                    Name = c.Name,
+                    Slug = c.Slug,
+                    ProductCount = c.Products.Count,
+                    ImagePath = c.ImagePath ?? c.Products
+                        .SelectMany(p => p.Images)
+                        .OrderByDescending(i => i.IsPrimary)
+                        .ThenBy(i => i.SortOrder)
+                        .Select(i => i.ImagePath)
+                        .FirstOrDefault()
+                }).ToList(),
+
+                Featured = await activeProducts
+                    .Where(p => p.IsFeatured)
+                    .OrderByDescending(p => p.CreatedAt)
+                    .Take(8).ToListAsync(),
+
+                NewArrivals = await activeProducts
+                    .OrderByDescending(p => p.CreatedAt)
+                    .Take(8).ToListAsync(),
+
+                OnSale = await activeProducts
+                    .Where(p => p.OldPrice != null && p.OldPrice > p.Price)
+                    .Take(8).ToListAsync(),
+
+                Brands = await _db.Products
+                    .Where(p => p.IsActive && p.Brand != null)
+                    .Select(p => p.Brand!)
+                    .Distinct()
+                    .OrderBy(b => b)
+                    .ToListAsync()
+            };
+
+            return View(vm);
         }
 
         public IActionResult Privacy()

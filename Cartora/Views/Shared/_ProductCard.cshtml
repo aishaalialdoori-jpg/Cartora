@@ -1,0 +1,45 @@
+﻿@model Cartora.Models.Product
+@{
+    var images = Model.Images.OrderBy(i => i.SortOrder).ToList();
+    var firstImage = images.FirstOrDefault();
+    var firstSrc = firstImage?.ImagePath ?? "/images/placeholder.svg";
+    var secondSrc = images.Count > 1 ? images[1].ImagePath : null;
+
+    var onSale = Model.OldPrice.HasValue && Model.OldPrice.Value > Model.Price;
+    var percentOff = onSale ? (int)Math.Round((1 - (Model.Price / Model.OldPrice!.Value)) * 100) : 0;
+
+    var outOfStock = Model.StockQuantity <= 0;
+    var lowStock = !outOfStock && Model.StockQuantity <= 5;
+}
+<article class="card product-card">
+    <a class="pc-media" href="/Products/Details/@Model.Slug" aria-label="@Model.Name">
+        <img class="pc-img" src="@firstSrc" alt="@(firstImage?.AltText ?? Model.Name)" loading="lazy"
+             onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+        @if (secondSrc != null)
+        {
+            <img class="pc-img pc-img-2" src="@secondSrc" alt="" loading="lazy"
+                 onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+        }
+        <span class="pc-badges">
+            @if (onSale) { <span class="badge badge-sale">-@percentOff%</span> }
+            @if (outOfStock) { <span class="badge badge-deal">Sold out</span> }
+        </span>
+    </a>
+
+    <div class="pc-body">
+        @if (!string.IsNullOrEmpty(Model.Brand)) { <p class="pc-brand">@Model.Brand</p> }
+        <h3 class="pc-title"><a href="/Products/Details/@Model.Slug">@Model.Name</a></h3>
+
+        <p class="pc-price">
+            <span class="pc-now">@Store.Value.Format(Model.Price)</span>
+            @if (onSale) { <span class="pc-old">@Store.Value.Format(Model.OldPrice!.Value)</span> }
+        </p>
+
+        @if (lowStock) { <p class="pc-low">Only @Model.StockQuantity left</p> }
+
+        <button type="button" class="btn btn-primary pc-add add-to-cart"
+                data-product-id="@Model.Id" disabled="@outOfStock">
+            @(outOfStock ? "Sold out" : "Add to cart")
+        </button>
+    </div>
+</article>

@@ -1,4 +1,5 @@
-﻿@{
+﻿@model HomeViewModel
+@{
     ViewData["Title"] = "Everything you love, delivered";
 }
 
@@ -11,30 +12,98 @@
         <span class="badge badge-deal">New season</span>
         <h1>Everything you love, delivered.</h1>
         <p>Fashion, tech, home and more. Fresh deals every day.</p>
-        <a class="btn btn-primary" href="#latest">Shop now</a>
-        <a class="btn btn-outline" href="#categories">Browse categories</a>
+        <a class="btn btn-primary" href="/Products">Shop now</a>
+        <a class="btn btn-outline" href="/Products?sale=true">See deals</a>
     </div>
     <div class="hero-art" aria-hidden="true">
         <div class="blob"></div>
     </div>
 </section>
 
+<section class="container block">
+    <div class="promos">
+        <a class="promo promo-coral" href="/Products?sale=true">
+            <strong>On sale now</strong><span>Save on customer favorites</span>
+        </a>
+        <a class="promo promo-teal" href="/Products?sort=newest">
+            <strong>New arrivals</strong><span>Fresh in this week</span>
+        </a>
+        <a class="promo promo-sun" href="/Products">
+            <strong>Free delivery</strong><span>On orders over @Store.Value.Format(Store.Value.FreeShippingThreshold)</span>
+        </a>
+    </div>
+</section>
+
 <section class="container block" id="categories">
-    <h2>Shop by category</h2>
+    <div class="section-head"><h2>Shop by category</h2></div>
     <div class="grid">
-        <a class="card cat" href="#">Women</a>
-        <a class="card cat" href="#">Men</a>
-        <a class="card cat" href="#">Electronics</a>
-        <a class="card cat" href="#">Home</a>
+        @foreach (var c in Model.Categories)
+        {
+            <a class="card cat-tile" href="/Products?category=@c.Slug">
+                <img src="@(c.ImagePath ?? "/images/placeholder.svg")" alt="" loading="lazy"
+                     onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                <span class="cat-label">
+                    <strong>@c.Name</strong>
+                    <span>@c.ProductCount products</span>
+                </span>
+            </a>
+        }
     </div>
 </section>
 
 <section class="container block" id="latest">
-    <h2>Latest products</h2>
-    <div class="grid">
-        <article class="card product"><div class="ph"></div><h3>Product name</h3><p>$00.00</p></article>
-        <article class="card product"><div class="ph"></div><h3>Product name</h3><p>$00.00</p></article>
-        <article class="card product"><div class="ph"></div><h3>Product name</h3><p>$00.00</p></article>
-        <article class="card product"><div class="ph"></div><h3>Product name</h3><p>$00.00</p></article>
+    <div class="section-head">
+        <h2>Our picks</h2>
+        <div class="tabs" role="tablist">
+            <button class="tab-btn active" role="tab" aria-selected="true"  data-tab="tab-featured">Featured</button>
+            <button class="tab-btn"        role="tab" aria-selected="false" data-tab="tab-new">New arrivals</button>
+            <button class="tab-btn"        role="tab" aria-selected="false" data-tab="tab-sale">On sale</button>
+        </div>
+    </div>
+
+    <div class="tab-panel" id="tab-featured">
+        <div class="grid">
+            @foreach (var p in Model.Featured) { <partial name="_ProductCard" model="p" /> }
+        </div>
+    </div>
+    <div class="tab-panel" id="tab-new" hidden>
+        <div class="grid">
+            @foreach (var p in Model.NewArrivals) { <partial name="_ProductCard" model="p" /> }
+        </div>
+    </div>
+    <div class="tab-panel" id="tab-sale" hidden>
+        <div class="grid">
+            @foreach (var p in Model.OnSale) { <partial name="_ProductCard" model="p" /> }
+        </div>
+    </div>
+
+    <p style="text-align:center; margin-top:1.4rem;">
+        <a class="btn btn-dark" href="/Products">View all products</a>
+    </p>
+</section>
+
+@if (Model.Brands.Any())
+{
+    <section class="container block">
+        <div class="section-head"><h2>Shop by brand</h2></div>
+        <div class="brands">
+            @foreach (var b in Model.Brands)
+            {
+                <a class="brand-chip" href="/Products?q=@Uri.EscapeDataString(b)">@b</a>
+            }
+        </div>
+    </section>
+}
+
+<section class="container block">
+    <div class="trust">
+        <div class="trust-item"><div class="ico">&#128666;</div><strong>Fast delivery</strong><span>Straight to your door</span></div>
+        <div class="trust-item"><div class="ico">&#128179;</div><strong>Pay your way</strong><span>Card or cash on delivery</span></div>
+        <div class="trust-item"><div class="ico">&#128274;</div><strong>Secure checkout</strong><span>Your details stay safe</span></div>
+        <div class="trust-item"><div class="ico">&#8617;</div><strong>Easy returns</strong><span>Changed your mind? No stress</span></div>
     </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/home.js" asp-append-version="true"></script>
+}

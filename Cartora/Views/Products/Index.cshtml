@@ -1,0 +1,121 @@
+﻿@model ProductListViewModel
+@{
+    var heading = !string.IsNullOrWhiteSpace(Model.CategoryName) ? Model.CategoryName
+                : !string.IsNullOrWhiteSpace(Model.Query) ? $"Results for \"{Model.Query}\""
+                : Model.OnSale ? "Deals"
+                : "All products";
+    ViewData["Title"] = heading;
+}
+
+@functions {
+    // Builds a link to another page number while keeping the current filters
+    string PageUrl(int p) => Url.Action("Index", "Products", new
+    {
+        q = Model.Query,
+        category = Model.Category,
+        sort = Model.Sort == "featured" ? null : Model.Sort,
+        min = Model.MinPrice,
+        max = Model.MaxPrice,
+        sale = Model.OnSale ? "true" : null,
+        page = p == 1 ? (int?)null : p
+    })!;
+}
+
+<div class="container shop-layout">
+
+    <aside>
+        <details class="filters-box" id="filters">
+            <summary>Filters &amp; sorting</summary>
+
+            <form method="get" action="/Products">
+                <div class="field">
+                    <label for="q">Search</label>
+                    <input type="search" id="q" name="q" value="@Model.Query" placeholder="Name, brand..." />
+                </div>
+
+                <div class="field">
+                    <label for="category">Category</label>
+                    <select id="category" name="category">
+                        <option value="">All categories</option>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <option value="@c.Slug" selected="@(Model.Category == c.Slug)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Price (@Store.Value.Currency)</label>
+                    <div class="field-row">
+                        <input type="number" name="min" min="0" step="1" placeholder="Min" value="@Model.MinPrice" aria-label="Minimum price" />
+                        <input type="number" name="max" min="0" step="1" placeholder="Max" value="@Model.MaxPrice" aria-label="Maximum price" />
+                    </div>
+                </div>
+
+                <label class="check">
+                    <input type="checkbox" name="sale" value="true" checked="@Model.OnSale" />
+                    On sale only
+                </label>
+
+                <div class="field">
+                    <label for="sort">Sort by</label>
+                    <select id="sort" name="sort">
+                        <option value="featured"   selected="@(Model.Sort == "featured")">Featured</option>
+                        <option value="newest"     selected="@(Model.Sort == "newest")">Newest</option>
+                        <option value="price-asc"  selected="@(Model.Sort == "price-asc")">Price: low to high</option>
+                        <option value="price-desc" selected="@(Model.Sort == "price-desc")">Price: high to low</option>
+                        <option value="name"       selected="@(Model.Sort == "name")">Name A to Z</option>
+                    </select>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">Apply</button>
+                    <a href="/Products">Clear all</a>
+                </div>
+            </form>
+        </details>
+    </aside>
+
+    <section>
+        <div class="results-head">
+            <h1>@heading</h1>
+            <span class="results-count">@Model.TotalCount product@(Model.TotalCount == 1 ? "" : "s")</span>
+        </div>
+
+        @if (Model.Products.Count == 0)
+        {
+            <div class="empty">
+                <h2>Nothing found</h2>
+                <p>Try a different search or remove some filters.</p>
+                <a class="btn btn-primary" href="/Products">Clear filters</a>
+            </div>
+        }
+        else
+        {
+            <div class="grid">
+                @foreach (var p in Model.Products)
+                {
+                    <partial name="_ProductCard" model="p" />
+                }
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="pager" aria-label="Pages">
+                    <a class="btn btn-outline @(Model.Page <= 1 ? "disabled" : "")" href="@PageUrl(Model.Page - 1)">&larr; Previous</a>
+                    <span class="current">Page @Model.Page of @Model.TotalPages</span>
+                    <a class="btn btn-outline @(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@PageUrl(Model.Page + 1)">Next &rarr;</a>
+                </nav>
+            }
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        // Filters start open on laptops and closed on phones
+        if (window.matchMedia('(min-width: 900px)').matches) {
+            document.getElementById('filters').open = true;
+        }
+    </script>
+}

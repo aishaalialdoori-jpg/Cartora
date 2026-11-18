@@ -1,0 +1,6 @@
+﻿@model List<Cartora.Models.Category>
+
+@foreach (var c in Model)
+{
+    <a href="/Products?category=@c.Slug">@c.Name</a>
+}
