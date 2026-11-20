@@ -1,0 +1,62 @@
+﻿@model CategoryFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add category" : "Edit category";
+}
+
+<form method="post" enctype="multipart/form-data"
+      action="@(isNew ? "/Admin/Categories/Create" : "/Admin/Categories/Edit/" + Model.Id)">
+    @Html.AntiForgeryToken()
+
+    <section class="a-card" style="max-width:640px;">
+        <div asp-validation-summary="ModelOnly" class="form-errors"></div>
+        <div class="a-form" style="grid-template-columns:1fr;">
+            <div>
+                <div class="field">
+                    <label asp-for="Name">Name</label>
+                    <input asp-for="Name" class="input" required maxlength="100" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Slug">Web address</label>
+                    <input asp-for="Slug" class="input" placeholder="made from the name if left empty" />
+                    <span class="hint">Used in links like /Products?category=<em>web-address</em>. Lowercase letters, numbers and dashes.</span>
+                    <span asp-validation-for="Slug" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="DisplayOrder">Display order</label>
+                    <input asp-for="DisplayOrder" type="number" class="input" min="0" max="1000" />
+                    <span class="hint">Lower numbers appear first in the menu and on the home page.</span>
+                    <span asp-validation-for="DisplayOrder" class="field-error"></span>
+                </div>
+
+                <label class="switch-row">
+                    <input asp-for="IsActive" /> Active (shown in the store)
+                </label>
+
+                <div class="field">
+                    <label>Picture (optional)</label>
+                    @if (!string.IsNullOrEmpty(Model.ImagePath))
+                    {
+                        <div style="margin-bottom:.6rem;">
+                            <img src="@Model.ImagePath" alt="" style="width:140px;height:105px;object-fit:cover;border-radius:12px;" />
+                            <label class="switch-row" style="margin-top:.4rem;">
+                                <input type="checkbox" name="RemoveImage" value="true" /> Remove this picture
+                            </label>
+                        </div>
+                    }
+                    <input type="file" name="NewImage" accept="image/jpeg,image/png,image/webp" />
+                    <span class="hint">JPG, PNG or WEBP, up to 3 MB. If empty, the home page uses a product photo from this category.</span>
+                    <span asp-validation-for="NewImage" class="field-error"></span>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">@(isNew ? "Create category" : "Save category")</button>
+                    <a class="btn btn-outline" href="/Admin/Categories">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</form>

@@ -1,0 +1,114 @@
+﻿@model AdminProductListViewModel
+@{
+    ViewData["Title"] = "Products";
+
+    string PageUrl(int p) => Url.Action("Index", "AdminProducts", new
+    {
+        q = Model.Q, category = Model.Category, status = Model.Status, page = p == 1 ? (int?)null : p
+    })!;
+}
+
+<section class="a-card">
+    <div class="a-head">
+        <h2>@Model.TotalCount product@(Model.TotalCount == 1 ? "" : "s")</h2>
+        <a class="btn btn-primary btn-sm" href="/Admin/Products/Create">+ Add product</a>
+    </div>
+
+    <form method="get" action="/Admin/Products" class="a-filters">
+        <div class="field">
+            <label for="q">Search</label>
+            <input id="q" name="q" class="input" value="@Model.Q" placeholder="Name, SKU, brand" />
+        </div>
+        <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category" class="input">
+                <option value="">All</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(Model.Category == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="status">Show</label>
+            <select id="status" name="status" class="input">
+                <option value="">Everything</option>
+                <option value="active" selected="@(Model.Status == "active")">Active</option>
+                <option value="hidden" selected="@(Model.Status == "hidden")">Hidden</option>
+                <option value="low"    selected="@(Model.Status == "low")">Low stock (5 or less)</option>
+                <option value="out"    selected="@(Model.Status == "out")">Sold out</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+        <a href="/Admin/Products" class="btn btn-outline btn-sm">Clear</a>
+    </form>
+
+    @if (!Model.Products.Any())
+    {
+        <p class="hint">No products match. Try clearing the filters.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="a-table">
+                <thead>
+                    <tr><th></th><th>Product</th><th>Category</th><th class="num">Price</th><th class="num">Stock</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Products)
+                    {
+                        var first = p.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
+                        <tr>
+                            <td>
+                                <img class="thumb" src="@(first?.ImagePath ?? "/images/placeholder.svg")" alt=""
+                                     onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                            </td>
+                            <td>
+                                <a class="name" href="/Admin/Products/Edit/@p.Id">@p.Name</a>
+                                <div class="sub">
+                                    @(string.IsNullOrEmpty(p.Sku) ? "" : p.Sku + " · ")@p.Images.Count photo@(p.Images.Count == 1 ? "" : "s")@(p.IsFeatured ? " · Featured" : "")
+                                </div>
+                            </td>
+                            <td>@(p.Category?.Name)</td>
+                            <td class="num">
+                                <strong>@Store.Value.Format(p.Price)</strong>
+                                @if (p.OldPrice.HasValue && p.OldPrice > p.Price)
+                                {
+                                    <div class="sub"><s>@Store.Value.Format(p.OldPrice.Value)</s></div>
+                                }
+                            </td>
+                            <td class="num">
+                                <span class="pill @(p.StockQuantity <= 0 ? "out" : p.StockQuantity <= 5 ? "low" : "ok")">@p.StockQuantity</span>
+                            </td>
+                            <td><span class="pill @(p.IsActive ? "ok" : "off")">@(p.IsActive ? "Shown" : "Hidden")</span></td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="btn btn-outline btn-sm" href="/Admin/Products/Edit/@p.Id">Edit</a>
+                                    <a class="btn btn-outline btn-sm" href="/Products/Details/@p.Slug" target="_blank" rel="noopener">View</a>
+                                    <form class="inline-form" method="post" action="/Admin/Products/Toggle/@p.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline btn-sm">@(p.IsActive ? "Hide" : "Show")</button>
+                                    </form>
+                                    <form class="inline-form" method="post" action="/Admin/Products/Delete/@p.Id"
+                                          data-confirm="Delete &quot;@p.Name&quot;? Its photos will be removed too.">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pager" aria-label="Pages">
+                <a class="btn btn-outline btn-sm @(Model.Page <= 1 ? "disabled" : "")" href="@PageUrl(Model.Page - 1)">&larr; Previous</a>
+                <span class="current">Page @Model.Page of @Model.TotalPages</span>
+                <a class="btn btn-outline btn-sm @(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@PageUrl(Model.Page + 1)">Next &rarr;</a>
+            </nav>
+        }
+     }
+</section>

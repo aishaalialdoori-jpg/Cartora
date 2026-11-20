@@ -1,0 +1,73 @@
+﻿@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string On(params string[] names) => names.Contains(current, StringComparer.OrdinalIgnoreCase) ? "active" : "";
+
+    var fullName = User.FindFirst("FullName")?.Value;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] | Admin | @Store.Value.StoreName</title>
+    <link rel="icon" href="~/images/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="admin-body">
+    <div class="admin-shell">
+
+        <aside class="admin-side" id="adminSide" aria-label="Admin menu">
+            <a class="admin-brand" href="/Admin">
+                <img src="~/images/favicon.svg" alt="" />
+                <span>@Store.Value.StoreName <em>Admin</em></span>
+            </a>
+
+            <nav class="admin-nav">
+                <a class="@On("Admin")" href="/Admin"><span aria-hidden="true">&#128202;</span> Dashboard</a>
+                <a class="@On("AdminOrders")" href="/Admin/Orders"><span aria-hidden="true">&#128230;</span> Orders <small class="soon">12b</small></a>
+                <a class="@On("AdminProducts")" href="/Admin/Products"><span aria-hidden="true">&#128717;</span> Products</a>
+                <a class="@On("AdminCategories")" href="/Admin/Categories"><span aria-hidden="true">&#128193;</span> Categories</a>
+                <a class="@On("AdminDiscounts")" href="/Admin/Discounts"><span aria-hidden="true">&#127991;</span> Discount codes <small class="soon">12b</small></a>
+                <a class="@On("AdminCustomers")" href="/Admin/Customers"><span aria-hidden="true">&#128101;</span> Customers <small class="soon">12b</small></a>
+            </nav>
+
+            <div class="side-foot">
+                <a href="/" target="_blank" rel="noopener">View store &rarr;</a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="side-logout">Log out</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-top">
+                <button type="button" class="menu-btn" id="sideToggle" aria-label="Open menu" aria-controls="adminSide">&#9776;</button>
+                <h1 class="admin-title">@ViewData["Title"]</h1>
+                <span class="admin-user">@(string.IsNullOrEmpty(fullName) ? "Admin" : fullName)</span>
+            </header>
+
+            <main class="admin-content">
+                @if (TempData["Flash"] is string flash)
+                {
+                    <div class="flash" role="status">@flash</div>
+                }
+                @if (TempData["FlashError"] is string flashError)
+                {
+                    <div class="form-errors" role="alert" style="margin-bottom:1rem;">@flashError</div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/js/local-time.js" asp-append-version="true"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

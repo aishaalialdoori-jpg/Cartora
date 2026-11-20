@@ -1,0 +1,114 @@
+﻿@model Order
+@{
+    Layout = "_ReceiptLayout";
+    ViewData["Title"] = "Receipt " + Model.OrderNumber;
+
+    var autoPrint = ViewBag.AutoPrint == true;
+    var s = Store.Value;
+    var isCod = Model.PaymentMethod == PaymentMethod.CashOnDelivery && Model.PaymentStatus != PaymentStatus.Paid
+                && Model.Status != OrderStatus.Cancelled;
+}
+
+<div class="toolbar no-print">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print receipt</button>
+    <a class="btn btn-outline" href="/Products">Continue shopping</a>
+</div>
+
+<main class="receipt" data-autoprint="@(autoPrint ? "true" : "false")">
+
+    <header class="r-head">
+        <div class="r-brand-row">
+            <img src="~/images/favicon.svg" alt="" />
+            <span class="r-brand">@s.StoreName</span>
+        </div>
+        <div class="r-store">
+            @if (!string.IsNullOrWhiteSpace(s.Address)) { <div>@s.Address</div> }
+            @if (!string.IsNullOrWhiteSpace(s.ContactPhone)) { <div>@s.ContactPhone</div> }
+            @if (!string.IsNullOrWhiteSpace(s.ContactEmail)) { <div>@s.ContactEmail</div> }
+            @if (!string.IsNullOrWhiteSpace(s.TaxNumber)) { <div>Tax no.: <strong>@s.TaxNumber</strong></div> }
+        </div>
+    </header>
+
+    <div class="r-title">
+        <h1>Receipt</h1>
+        <span class="stamp @OrderDisplay.StampClass(Model)">@OrderDisplay.Stamp(Model)</span>
+    </div>
+
+    <section class="r-meta">
+        <div>
+            <h2>Order</h2>
+            <dl>
+                <dt>Number</dt><dd>@Model.OrderNumber</dd>
+                <dt>Date</dt>
+                <dd><time data-local datetime="@OrderDisplay.Iso(Model.CreatedAt)">@OrderDisplay.UtcText(Model.CreatedAt)</time></dd>
+                <dt>Payment</dt><dd>@OrderDisplay.PaymentMethodLabel(Model.PaymentMethod)</dd>
+                <dt>Status</dt><dd>@OrderDisplay.PaymentLabel(Model)</dd>
+            </dl>
+        </div>
+        <div>
+            <h2>Deliver to</h2>
+            <p><strong>@Model.CustomerName</strong>
+@Model.ShippingAddress
+@Model.City
+@Model.Phone
+@Model.Email</p>
+        </div>
+    </section>
+
+    <table class="r-items">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th class="num">Price</th>
+                <th class="num">Qty</th>
+                <th class="num">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td class="num">@s.Format(item.UnitPrice)</td>
+                    <td class="num">@item.Quantity</td>
+                    <td class="num">@s.Format(item.UnitPrice * item.Quantity)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="r-totals">
+        <div><span>Subtotal</span><span>@s.Format(Model.Subtotal)</span></div>
+        @if (Model.DiscountAmount > 0)
+        {
+            <div class="discount"><span>Discount (@Model.DiscountCodeUsed)</span><span>-@s.Format(Model.DiscountAmount)</span></div>
+        }
+        <div><span>Delivery</span><span>@(Model.ShippingFee == 0 ? "Free" : s.Format(Model.ShippingFee))</span></div>
+        <div class="grand"><span>Total</span><span>@s.Format(Model.Total)</span></div>
+    </div>
+
+    @if (isCod)
+    {
+        <div class="r-due">Amount to pay in cash on delivery: @s.Format(Model.Total)</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+    {
+        <p class="r-notes"><strong>Delivery notes:</strong> @Model.Notes</p>
+    }
+
+    <footer class="r-foot">
+        <p><strong>Thank you for shopping with @s.StoreName!</strong></p>
+        <p>Keep this receipt as proof of purchase. Questions about your order? Quote number @Model.OrderNumber.</p>
+    </footer>
+</main>
+
+@section Scripts {
+    <script>
+        // /Orders/Receipt/...?print=1 opens the print window straight away
+        var r = document.querySelector('.receipt');
+        if (r && r.getAttribute('data-autoprint') === 'true') {
+            window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 400); });
+        }
+    </script>
+}

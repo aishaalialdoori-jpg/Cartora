@@ -1,0 +1,108 @@
+﻿@model Order
+@{
+    ViewData["Title"] = "Order " + Model.OrderNumber;
+
+    var step = OrderDisplay.StepIndex(Model.Status);
+    var labels = new[] { "Placed", "Confirmed", "Shipped", "Delivered" };
+
+    var buyAgainJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.Items.Select(i => new { id = i.ProductId, qty = i.Quantity }));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+}
+
+<div class="container orders-page">
+    <p><a href="/Orders">&larr; All orders</a></p>
+
+    <div class="od-head">
+        <div>
+            <h1>Order @Model.OrderNumber</h1>
+            <div class="oc-date">
+                Placed <time data-local datetime="@OrderDisplay.Iso(Model.CreatedAt)">@OrderDisplay.UtcText(Model.CreatedAt)</time>
+            </div>
+        </div>
+        <span class="st @OrderDisplay.StatusClass(Model.Status)">@OrderDisplay.StatusLabel(Model.Status)</span>
+    </div>
+
+    <div class="od-layout">
+
+        <div>
+            <section class="od-card">
+                @if (Model.Status == OrderStatus.Cancelled)
+                {
+                    <div class="form-errors" style="margin:0;">This order was cancelled.</div>
+                }
+                else
+                {
+                    <ol class="tracker" aria-label="Order progress">
+                        @for (var i = 0; i < labels.Length; i++)
+                        {
+                            <li class="@(i <= step ? "done" : "") @(i == step ? "current" : "")">
+                                <span class="dot"></span>@labels[i]
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+
+            <section class="od-card">
+                <h2>Items</h2>
+                <ul class="od-items">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li>
+                            <img src="@(item.ImagePath ?? "/images/placeholder.svg")" alt="" loading="lazy"
+                                 onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                            <span class="nm">@item.ProductName
+                                <small>@Store.Value.Format(item.UnitPrice) x @item.Quantity</small>
+                            </span>
+                            <span class="pr">@Store.Value.Format(item.UnitPrice * item.Quantity)</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </div>
+
+        <aside>
+            <section class="od-card od-totals">
+                <h2>Summary</h2>
+                <div class="sum-row"><span>Subtotal</span><span>@Store.Value.Format(Model.Subtotal)</span></div>
+                @if (Model.DiscountAmount > 0)
+                {
+                    <div class="sum-row discount"><span>Discount (@Model.DiscountCodeUsed)</span><span>-@Store.Value.Format(Model.DiscountAmount)</span></div>
+                }
+                <div class="sum-row"><span>Delivery</span><span>@(Model.ShippingFee == 0 ? "Free" : Store.Value.Format(Model.ShippingFee))</span></div>
+                <div class="sum-row total"><span>Total</span><span>@Store.Value.Format(Model.Total)</span></div>
+            </section>
+
+            <section class="od-card">
+                <h2>Payment</h2>
+                <p class="addr">@OrderDisplay.PaymentMethodLabel(Model.PaymentMethod)<br /><strong>@OrderDisplay.PaymentLabel(Model)</strong></p>
+            </section>
+
+            <section class="od-card">
+                <h2>Delivery</h2>
+                <p class="addr">@Model.CustomerName
+@Model.ShippingAddress
+@Model.City
+@Model.Phone</p>
+                @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                {
+                    <p class="co-note" style="margin-top:.8rem;"><strong>Notes:</strong> @Model.Notes</p>
+                }
+            </section>
+
+            <div class="od-actions">
+                <a class="btn btn-primary" target="_blank" rel="noopener" href="/Orders/Receipt/@Model.OrderNumber">View &amp; print receipt</a>
+                <button type="button" class="btn btn-outline" id="buyAgain" data-items="@buyAgainJson">Buy again</button>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/orders.js" asp-append-version="true"></script>
+}

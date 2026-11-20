@@ -1,0 +1,65 @@
+﻿@model List<Order>
+@{
+    ViewData["Title"] = "My orders";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+}
+
+<div class="container orders-page">
+    <h1>My orders</h1>
+
+    @if (!Model.Any())
+    {
+        <div class="cart-empty">
+            <div class="ico" aria-hidden="true">&#128230;</div>
+            <h2>No orders yet</h2>
+            <p>When you place an order while logged in, it will show up here.</p>
+            <a class="btn btn-primary" href="/Products">Start shopping</a>
+        </div>
+    }
+    else
+    {
+        <div class="order-list">
+            @foreach (var o in Model)
+            {
+                var shown = o.Items.Take(4).ToList();
+                var extra = o.Items.Count - shown.Count;
+
+                <article class="card order-card">
+                    <div class="oc-top">
+                        <div>
+                            <div class="oc-num">@o.OrderNumber</div>
+                            <div class="oc-date">
+                                Placed <time data-local datetime="@OrderDisplay.Iso(o.CreatedAt)">@OrderDisplay.UtcText(o.CreatedAt)</time>
+                            </div>
+                        </div>
+                        <span class="st @OrderDisplay.StatusClass(o.Status)">@OrderDisplay.StatusLabel(o.Status)</span>
+                    </div>
+
+                    <div class="oc-mid">
+                        @foreach (var item in shown)
+                        {
+                            <img src="@(item.ImagePath ?? "/images/placeholder.svg")" alt="@item.ProductName" loading="lazy"
+                                 onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                        }
+                        @if (extra > 0) { <span class="oc-more">+@extra more</span> }
+                    </div>
+
+                    <div class="oc-bottom">
+                        <div class="oc-total">
+                            @Store.Value.Format(o.Total)
+                            <small>@OrderDisplay.PaymentLabel(o)</small>
+                        </div>
+                        <div class="oc-actions">
+                            <a class="btn btn-dark" href="/Orders/Details/@o.OrderNumber">View order</a>
+                            <a class="btn btn-outline" target="_blank" rel="noopener"
+                               href="/Orders/Receipt/@o.OrderNumber">Receipt</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>

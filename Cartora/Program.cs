@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = System.Globalization.CultureInfo.InvariantCulture;
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -10,7 +12,9 @@ builder.Services.AddDbContext<Cartora.Data.CartoraDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.Configure<Cartora.Models.StoreSettings>(builder.Configuration.GetSection("Store"));
-
+builder.Services.AddSingleton<Cartora.Services.ImageStorage>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<Cartora.Services.EmailService>();
 builder.Services.AddScoped<Cartora.Services.CheckoutService>();
 
 // Stripe (test or live key comes from User Secrets / Azure settings)

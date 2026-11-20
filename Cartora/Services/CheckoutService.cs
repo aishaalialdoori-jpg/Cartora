@@ -47,14 +47,17 @@ namespace Cartora.Services
         private readonly StoreSettings _store;
         private readonly IConfiguration _config;
         private readonly ILogger<CheckoutService> _log;
+        private readonly EmailService _email;
 
         public CheckoutService(CartoraDbContext db, IOptions<StoreSettings> store,
-                               IConfiguration config, ILogger<CheckoutService> log)
+                               IConfiguration config, ILogger<CheckoutService> log,
+                               EmailService email)
         {
             _db = db;
             _store = store.Value;
             _config = config;
             _log = log;
+            _email = email;
         }
 
         public bool CardEnabled => !string.IsNullOrWhiteSpace(_config["Stripe:SecretKey"]);
@@ -298,7 +301,10 @@ namespace Cartora.Services
             // ---- cash on delivery: finished ----
             var completeUrl = $"/Checkout/Complete?order={order.OrderNumber}&t={order.AccessToken}";
             if (order.PaymentMethod == PaymentMethod.CashOnDelivery)
+            {
+                _email.QueueOrderConfirmation(order);
                 return PlaceOrderResult.Success(completeUrl);
+            }
 
             // ---- card: send the shopper to Stripe's secure page ----
             try
@@ -346,7 +352,6 @@ namespace Cartora.Services
             var options = new SessionCreateOptions
             {
                 Mode = "payment",
-                PaymentMethodTypes = new List<string> { "card" },
                 ClientReferenceId = order.OrderNumber,
                 CustomerEmail = order.Email,
                 ExpiresAt = DateTime.UtcNow.AddMinutes(31),   // Stripe's minimum is 30 minutes
@@ -428,6 +433,11 @@ namespace Cartora.Services
             order.PaymentStatus = PaymentStatus.Paid;
             if (order.Status == OrderStatus.Pending) order.Status = OrderStatus.Confirmed;
             await _db.SaveChangesAsync();
+
+            // Make sure the items are loaded, then send the confirmation email
+            if (!_db.Entry(order).Collection(o => o.Items).IsLoaded)
+                await _db.Entry(order).Collection(o => o.Items).LoadAsync();
+            _email.QueueOrderConfirmation(order);
         }
 
         // ================================================================

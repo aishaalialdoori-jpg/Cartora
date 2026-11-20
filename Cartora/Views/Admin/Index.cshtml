@@ -1,12 +1,144 @@
-﻿@{
-    ViewData["Title"] = "Admin";
+﻿@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var maxDay = Model.Last7.Max(d => d.Total);
 }
 
-<div class="container" style="padding:3rem 0;">
-    <span class="badge badge-deal">Admin only</span>
-    <h1 style="margin-top:.8rem;">Admin area</h1>
-    <p style="color:var(--muted);">
-        If you can read this, you are logged in as an admin. The full admin panel
-        (products, orders, discount codes) is built in Part 12.
-    </p>
+<div class="tiles">
+    <div class="tile">
+        <div class="label">Sales today</div>
+        <div class="value">@Store.Value.Format(Model.SalesToday)</div>
+        <div class="sub">@Model.OrdersToday order@(Model.OrdersToday == 1 ? "" : "s")</div>
+    </div>
+    <div class="tile teal">
+        <div class="label">Last 30 days</div>
+        <div class="value">@Store.Value.Format(Model.Sales30)</div>
+        <div class="sub">@Model.Orders30 order@(Model.Orders30 == 1 ? "" : "s")</div>
+    </div>
+    <div class="tile sun">
+        <div class="label">To process</div>
+        <div class="value">@Model.ToProcess</div>
+        <div class="sub">new or paid, not yet shipped</div>
+    </div>
+    <div class="tile navy">
+        <div class="label">Customers</div>
+        <div class="value">@Model.Customers</div>
+        <div class="sub">@Model.ActiveProducts active products</div>
+    </div>
+</div>
+
+<div class="dash-grid">
+    <div>
+        <section class="a-card">
+            <div class="a-head">
+                <h2>Sales, last 7 days</h2>
+                <span class="hint">excludes cancelled orders (UTC days)</span>
+            </div>
+            <div class="bars" role="img" aria-label="Sales for the last 7 days">
+                @foreach (var d in Model.Last7)
+                {
+                    var pct = maxDay <= 0 ? 0 : (int)Math.Round(d.Total / maxDay * 100);
+                    <div class="bar-col" title="@d.Day.ToString("ddd d MMM"): @Store.Value.Format(d.Total) (@d.Orders orders)">
+                        <span class="bar-val">@(d.Total > 0 ? Store.Value.Format(d.Total) : "")</span>
+                        <div class="bar" style="height:@(Math.Max(pct, 2))%"></div>
+                        <span class="bar-day">@d.Day.ToString("ddd")</span>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="a-card">
+            <div class="a-head">
+                <h2>Recent orders</h2>
+                <a class="btn btn-outline btn-sm" href="/Admin/Orders">All orders</a>
+            </div>
+            @if (!Model.RecentOrders.Any())
+            {
+                <p class="hint">No orders yet. They will appear here as soon as a customer checks out.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="a-table">
+                        <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead>
+                        <tbody>
+                            @foreach (var o in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <td>
+                                        <a href="/Orders/Details/@o.OrderNumber"><strong>@o.OrderNumber</strong></a>
+                                        <div class="sub"><time data-local datetime="@OrderDisplay.Iso(o.CreatedAt)">@OrderDisplay.UtcText(o.CreatedAt)</time></div>
+                                    </td>
+                                    <td>@o.CustomerName</td>
+                                    <td>
+                                        <span class="pill @(o.Status == OrderStatus.Cancelled ? "out" : o.Status == OrderStatus.Delivered ? "ok" : "low")">@OrderDisplay.StatusLabel(o.Status)</span>
+                                        <div class="sub">@OrderDisplay.PaymentLabel(o)</div>
+                                    </td>
+                                    <td class="num"><strong>@Store.Value.Format(o.Total)</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div>
+        <section class="a-card">
+            <h2>Quick actions</h2>
+            <div class="form-actions" style="margin:0;">
+                <a class="btn btn-primary btn-sm" href="/Admin/Products/Create">+ Add product</a>
+                <a class="btn btn-dark btn-sm" href="/Admin/Categories/Create">+ Add category</a>
+            </div>
+        </section>
+
+        <section class="a-card">
+            <h2>Low stock</h2>
+            @if (!Model.LowStock.Any())
+            {
+                <p class="hint">All active products have more than 5 in stock.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="a-table">
+                        <tbody>
+                            @foreach (var p in Model.LowStock)
+                            {
+                                <tr>
+                                    <td><a href="/Admin/Products/Edit/@p.Id"><strong>@p.Name</strong></a></td>
+                                    <td class="num"><span class="pill @(p.StockQuantity <= 0 ? "out" : "low")">@(p.StockQuantity <= 0 ? "Sold out" : p.StockQuantity + " left")</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="a-card">
+            <h2>Best sellers (30 days)</h2>
+            @if (!Model.TopProducts.Any())
+            {
+                <p class="hint">Nothing sold in the last 30 days yet.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="a-table">
+                        <tbody>
+                            @foreach (var t in Model.TopProducts)
+                            {
+                                <tr>
+                                    <td><strong>@t.Name</strong><div class="sub">@t.Qty sold</div></td>
+                                    <td class="num">@Store.Value.Format(t.Revenue)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
 </div>

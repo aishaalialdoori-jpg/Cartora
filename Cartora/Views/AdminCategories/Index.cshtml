@@ -1,0 +1,43 @@
+﻿@model List<CategoryRow>
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<section class="a-card">
+    <div class="a-head">
+        <h2>@Model.Count categor@(Model.Count == 1 ? "y" : "ies")</h2>
+        <a class="btn btn-primary btn-sm" href="/Admin/Categories/Create">+ Add category</a>
+    </div>
+
+    <div class="table-wrap">
+        <table class="a-table">
+            <thead>
+                <tr><th></th><th>Name</th><th>Web address</th><th class="num">Order</th><th class="num">Products</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    var c = r.Category;
+                    <tr>
+                        <td><img class="thumb" src="@(c.ImagePath ?? "/images/placeholder.svg")" alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg'" /></td>
+                        <td class="name">@c.Name</td>
+                        <td class="sub">/Products?category=@c.Slug</td>
+                        <td class="num">@c.DisplayOrder</td>
+                        <td class="num">@r.ProductCount</td>
+                        <td><span class="pill @(c.IsActive ? "ok" : "off")">@(c.IsActive ? "Active" : "Hidden")</span></td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn btn-outline btn-sm" href="/Admin/Categories/Edit/@c.Id">Edit</a>
+                                <form class="inline-form" method="post" action="/Admin/Categories/Delete/@c.Id"
+                                      data-confirm="Delete the category &quot;@c.Name&quot;?">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
