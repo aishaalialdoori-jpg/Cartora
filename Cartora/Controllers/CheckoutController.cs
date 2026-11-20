@@ -6,6 +6,7 @@ using Cartora.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Cartora.Controllers
 {
@@ -52,6 +53,7 @@ namespace Cartora.Controllers
         // ---------------------------------------------------------------
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("checkout")]
         public async Task<IActionResult> ApplyCode([FromBody] ApplyCodeRequest req)
         {
             var priced = await _checkout.PriceAsync(req.Lines);
@@ -78,6 +80,7 @@ namespace Cartora.Controllers
         // ---------------------------------------------------------------
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("checkout")]
         public async Task<IActionResult> PlaceOrder([FromBody] PlaceOrderRequest req)
         {
             var baseUrl = $"{Request.Scheme}://{Request.Host}";

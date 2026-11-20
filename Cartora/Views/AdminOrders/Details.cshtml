@@ -1,0 +1,165 @@
+﻿@model Order
+@{
+    ViewData["Title"] = "Order " + Model.OrderNumber;
+    var s = Store.Value;
+
+    var isCard = Model.PaymentMethod == PaymentMethod.Card;
+    var cancelled = Model.Status == OrderStatus.Cancelled;
+    var unpaidCard = isCard && Model.PaymentStatus == PaymentStatus.Pending && !cancelled;
+    var paidCard = isCard && Model.PaymentStatus == PaymentStatus.Paid;
+    var cashDue = Model.PaymentMethod == PaymentMethod.CashOnDelivery && Model.PaymentStatus == PaymentStatus.Pending && !cancelled;
+    var canCancel = !cancelled && Model.Status != OrderStatus.Delivered;
+
+    var choices = new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Shipped, OrderStatus.Delivered };
+}
+
+<p><a href="/Admin/Orders">&larr; All orders</a></p>
+
+@if (unpaidCard)
+{
+    <div class="note">Waiting for the card payment. The stock is held for this order. If it isn't paid within about 45 minutes it is released automatically.</div>
+}
+@if (cancelled && paidCard)
+{
+    <div class="note bad"><strong>Refund needed.</strong> This order was paid by card and is cancelled. Open the payment in your Stripe dashboard (Payments, then Refund), and afterwards click <em>Mark as refunded</em>.</div>
+}
+@if (cancelled && Model.PaymentStatus == PaymentStatus.Refunded)
+{
+    <div class="note good">This cancelled order was refunded.</div>
+}
+
+<div class="detail-grid">
+
+    <!-- ================= LEFT ================= -->
+    <div>
+        <section class="a-card">
+            <div class="a-head">
+                <h2>Items</h2>
+                <span class="pill @(cancelled ? "out" : Model.Status == OrderStatus.Delivered ? "ok" : "low")">@OrderDisplay.StatusLabel(Model.Status)</span>
+            </div>
+            <div class="table-wrap">
+                <table class="a-table">
+                    <thead><tr><th></th><th>Product</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td><img class="thumb" src="@(item.ImagePath ?? "/images/placeholder.svg")" alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg'" /></td>
+                                <td class="name">@item.ProductName</td>
+                                <td class="num">@s.Format(item.UnitPrice)</td>
+                                <td class="num">@item.Quantity</td>
+                                <td class="num"><strong>@s.Format(item.UnitPrice * item.Quantity)</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sum-lines" style="max-width:340px; margin-left:auto; margin-top:1rem;">
+                <div class="row"><span>Subtotal</span><span>@s.Format(Model.Subtotal)</span></div>
+                @if (Model.DiscountAmount > 0)
+                {
+                    <div class="row discount"><span>Discount (@Model.DiscountCodeUsed)</span><span>-@s.Format(Model.DiscountAmount)</span></div>
+                }
+                <div class="row"><span>Delivery</span><span>@(Model.ShippingFee == 0 ? "Free" : s.Format(Model.ShippingFee))</span></div>
+                <div class="row total"><span>Total</span><span>@s.Format(Model.Total)</span></div>
+            </div>
+        </section>
+
+        <section class="a-card">
+            <h2>Customer and delivery</h2>
+            <dl class="kv">
+                <dt>Name</dt><dd>@Model.CustomerName</dd>
+                <dt>Email</dt><dd><a href="mailto:@Model.Email">@Model.Email</a></dd>
+                <dt>Phone</dt><dd><a href="tel:@Model.Phone">@Model.Phone</a></dd>
+                <dt>Address</dt><dd>@Model.ShippingAddress</dd>
+                <dt>City</dt><dd>@Model.City</dd>
+                @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                {
+                    <dt>Notes</dt><dd>@Model.Notes</dd>
+                }
+                <dt>Account</dt>
+                <dd>
+                    @if (Model.ApplicationUserId != null)
+                    {
+                        <a href="/Admin/Customers/Details/@Model.ApplicationUserId">Registered customer</a>
+                    }
+                    else
+                    {
+                        <span>Guest checkout</span>
+                    }
+                </dd>
+            </dl>
+        </section>
+    </div>
+
+    <!-- ================= RIGHT ================= -->
+    <div>
+        <section class="a-card">
+            <h2>Status</h2>
+            <dl class="kv" style="margin-bottom:1rem;">
+                <dt>Placed</dt>
+                <dd><time data-local datetime="@OrderDisplay.Iso(Model.CreatedAt)">@OrderDisplay.UtcText(Model.CreatedAt)</time></dd>
+                <dt>Payment</dt><dd>@OrderDisplay.PaymentMethodLabel(Model.PaymentMethod)</dd>
+                <dt>Payment status</dt><dd>@OrderDisplay.PaymentLabel(Model)</dd>
+                @if (!string.IsNullOrEmpty(Model.PaymentReference))
+                {
+                    <dt>Stripe ref</dt><dd style="font-size:.78rem;">@Model.PaymentReference</dd>
+                }
+            </dl>
+
+            @if (!cancelled)
+            {
+                <form method="post" action="/Admin/Orders/Status/@Model.OrderNumber" class="field" style="margin-bottom:.8rem;">
+                    @Html.AntiForgeryToken()
+                    <label for="status">Change status</label>
+                    <select id="status" name="status" class="input" style="margin-bottom:.6rem;">
+                        @foreach (var c in choices)
+                        {
+                            <option value="@c" selected="@(Model.Status == c)">@OrderDisplay.StatusLabel(c)</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Update status</button>
+                    <span class="hint">Shipped and Delivered also email the customer. Delivered marks cash on delivery orders as paid.</span>
+                </form>
+            }
+            else
+            {
+                <p class="hint">A cancelled order can't change status.</p>
+            }
+        </section>
+
+        <section class="a-card">
+            <h2>Actions</h2>
+            <div class="stack">
+                <a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="/Orders/Receipt/@Model.OrderNumber?print=1">Print receipt / packing slip</a>
+
+                @if (cashDue)
+                {
+                    <form method="post" action="/Admin/Orders/CashReceived/@Model.OrderNumber">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-teal btn-sm">Mark cash as received</button>
+                    </form>
+                }
+
+                @if (paidCard)
+                {
+                    <form method="post" action="/Admin/Orders/Refunded/@Model.OrderNumber"
+                          data-confirm="Only click this AFTER you refunded the payment in Stripe. Continue?">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline btn-sm">Mark as refunded</button>
+                    </form>
+                }
+
+                @if (canCancel)
+                {
+                    <form method="post" action="/Admin/Orders/Cancel/@Model.OrderNumber"
+                          data-confirm="Cancel order @Model.OrderNumber? The items go back into stock and the customer is emailed.">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger btn-sm">Cancel order</button>
+                    </form>
+                }
+            </div>
+        </section>
+    </div>
+</div>

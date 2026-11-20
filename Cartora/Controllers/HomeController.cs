@@ -71,14 +71,12 @@ namespace Cartora.Controllers
             return View(vm);
         }
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-
-        // Shown for 404 (page not found) and other errors
+        // Shown for 404 (page not found), 429 (too many requests) and other errors
         public IActionResult Status(int code = 404)
         {
+            // Only real error codes are accepted
+            if (code < 400 || code > 599) code = 404;
+
             Response.StatusCode = code;
             ViewData["Code"] = code;
             return View();

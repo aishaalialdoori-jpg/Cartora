@@ -23,8 +23,14 @@ namespace Cartora.Data
             await db.Database.MigrateAsync();
 
             await SeedRolesAndAdminAsync(roleManager, userManager, config);
-            await SeedCategoriesAndProductsAsync(db);
-            await SeedDiscountCodesAsync(db);
+
+            // Sample shop data is for development. On the live site set Seed:SampleData to false.
+            if (config.GetValue<bool?>("Seed:SampleData") ?? true)
+            {
+                await SeedCategoriesAndProductsAsync(db);
+                await SeedDiscountCodesAsync(db);
+            }
+
             await SyncProductImagesAsync(db, env);
         }
 

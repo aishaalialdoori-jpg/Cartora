@@ -1,0 +1,24 @@
+﻿@{
+    ViewData["Title"] = "Shipping and delivery";
+    var s = Store.Value;
+}
+
+<div class="container page-content">
+    <h1>Shipping and delivery</h1>
+    <p class="draft-note">Template text: edit this page to match how you really deliver, then delete this line.</p>
+
+    <h2>Delivery fees</h2>
+    <p>Delivery costs <strong>@s.Format(s.ShippingFee)</strong>. Orders of <strong>@s.Format(s.FreeShippingThreshold)</strong> or more (before any discount) are delivered <strong>free</strong>.</p>
+
+    <h2>Where we deliver</h2>
+    <p>We deliver to: [list your cities, regions or countries here].</p>
+
+    <h2>How long it takes</h2>
+    <p>Most orders are delivered within [number] working days of being confirmed. You'll see your order move from <em>Placed</em> to <em>Confirmed</em>, <em>Shipped</em> and <em>Delivered</em> on the My orders page, and we email you when it ships.</p>
+
+    <h2>Paying on delivery</h2>
+    <p>If you choose cash on delivery, please keep the exact amount ready. The courier may not be able to give change.</p>
+
+    <h2>Problems with a delivery</h2>
+    <p>If your order is late or arrives damaged, contact us with your order number and we'll sort it out. See our <a href="/contact">contact page</a>.</p>
+</div>

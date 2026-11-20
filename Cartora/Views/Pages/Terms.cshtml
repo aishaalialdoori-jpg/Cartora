@@ -1,0 +1,30 @@
+﻿@{
+    ViewData["Title"] = "Terms and conditions";
+    var s = Store.Value;
+}
+
+<div class="container page-content">
+    <h1>Terms and conditions</h1>
+    <p class="draft-note">Template text: have this checked by someone who knows the rules in your country, then delete this line.</p>
+
+    <h2>Who we are</h2>
+    <p>This website is run by @s.StoreName, @s.Address.</p>
+
+    <h2>Orders</h2>
+    <p>When you place an order, you're offering to buy the items. We accept it when we confirm it. We may refuse or cancel an order, for example if an item is out of stock or a price was shown wrongly. If we cancel an order you've paid for, we'll refund you in full.</p>
+
+    <h2>Prices and payment</h2>
+    <p>Prices are shown in @s.Currency. You can pay by credit or debit card, or with cash on delivery. [Say whether prices include tax.]</p>
+
+    <h2>Discount codes</h2>
+    <p>Codes may have conditions such as a minimum order, a limited number of uses or an expiry date. The welcome code is for a customer's first order only. Codes can't be exchanged for cash.</p>
+
+    <h2>Delivery and returns</h2>
+    <p>See our <a href="/shipping">shipping</a> and <a href="/returns">returns</a> pages.</p>
+
+    <h2>Our responsibility</h2>
+    <p>We'll take reasonable care to describe and deliver products correctly. [Add the limits of your liability as allowed by law in your country.]</p>
+
+    <h2>Governing law</h2>
+    <p>These terms are governed by the laws of [your country or region].</p>
+</div>

@@ -1,0 +1,49 @@
+﻿@{
+    ViewData["Title"] = "Frequently asked questions";
+    var s = Store.Value;
+}
+
+<div class="container page-content">
+    <h1>Frequently asked questions</h1>
+    <p class="draft-note">Template text: edit the answers to match your shop, then delete this line.</p>
+
+    <details class="faq" open>
+        <summary>How can I pay?</summary>
+        <p>By credit or debit card, or with cash on delivery. You choose at checkout.</p>
+    </details>
+
+    <details class="faq">
+        <summary>Is paying by card safe?</summary>
+        <p>Yes. Card payments are handled on Stripe's secure page. We never see or store your card number.</p>
+    </details>
+
+    <details class="faq">
+        <summary>Do I need an account to order?</summary>
+        <p>No, you can check out as a guest. An account lets you see your order history and fill in your details faster.</p>
+    </details>
+
+    <details class="faq">
+        <summary>How do I use a discount code?</summary>
+        <p>Type or paste it into the "Discount code" box at checkout and press Apply. The welcome code (shown at the top of the site) works on your first order.</p>
+    </details>
+
+        <details class="faq">
+        <summary>How much is delivery?</summary>
+        <p>@s.Format(s.ShippingFee), and free on orders of @s.Format(s.FreeShippingThreshold) or more.</p>
+    </details>
+
+    <details class="faq">
+        <summary>Where is my order?</summary>
+        <p>Log in and open <a href="/Orders">My orders</a>, or use the link in your confirmation email. You can see whether it's placed, confirmed, shipped or delivered.</p>
+    </details>
+
+    <details class="faq">
+        <summary>Can I change or cancel my order?</summary>
+        <p>Contact us as soon as possible with your order number. If it hasn't shipped yet, we can usually help.</p>
+    </details>
+
+    <details class="faq">
+        <summary>How do I return something?</summary>
+        <p>See our <a href="/returns">returns page</a>.</p>
+    </details>
+</div>

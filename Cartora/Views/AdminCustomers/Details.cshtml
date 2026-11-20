@@ -1,0 +1,81 @@
+﻿@model AdminCustomerDetailsViewModel
+@{
+    ViewData["Title"] = Model.User.FullName;
+    var u = Model.User;
+}
+
+<p><a href="/Admin/Customers">&larr; All customers</a></p>
+
+@if (Model.Locked)
+{
+    <div class="note bad">This account is <strong>locked</strong>. The customer can't log in.</div>
+}
+
+<div class="detail-grid">
+
+    <div>
+        <section class="a-card">
+            <h2>Orders (@Model.Orders.Count)</h2>
+            @if (!Model.Orders.Any())
+            {
+                <p class="hint">This customer hasn't placed an order while logged in yet.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="a-table">
+                        <thead><tr><th>Order</th><th>Status</th><th>Payment</th><th class="num">Total</th></tr></thead>
+                        <tbody>
+                            @foreach (var o in Model.Orders)
+                            {
+                                <tr>
+                                    <td>
+                                        <a class="name" href="/Admin/Orders/Details/@o.OrderNumber">@o.OrderNumber</a>
+                                        <div class="sub"><time data-local datetime="@OrderDisplay.Iso(o.CreatedAt)">@OrderDisplay.UtcText(o.CreatedAt)</time></div>
+                                    </td>
+                                    <td><span class="pill @(o.Status == OrderStatus.Cancelled ? "out" : o.Status == OrderStatus.Delivered ? "ok" : "low")">@OrderDisplay.StatusLabel(o.Status)</span></td>
+                                    <td>@OrderDisplay.PaymentLabel(o)</td>
+                                    <td class="num"><strong>@Store.Value.Format(o.Total)</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div>
+        <section class="a-card">
+            <h2>Details</h2>
+            <dl class="kv">
+                <dt>Name</dt><dd>@u.FullName</dd>
+                <dt>Email</dt><dd><a href="mailto:@u.Email">@u.Email</a></dd>
+                <dt>Phone</dt><dd>@(string.IsNullOrEmpty(u.PhoneNumber) ? "Not given" : u.PhoneNumber)</dd>
+                <dt>Account type</dt><dd>@u.AccountType</dd>
+                <dt>Joined</dt><dd><time data-local datetime="@OrderDisplay.Iso(u.CreatedAt)">@OrderDisplay.UtcText(u.CreatedAt)</time></dd>
+                <dt>Total spent</dt><dd>@Store.Value.Format(Model.Spent) (cancelled orders excluded)</dd>
+            </dl>
+        </section>
+
+        <section class="a-card">
+            <h2>Account access</h2>
+            @if (Model.Locked)
+            {
+                <form method="post" action="/Admin/Customers/Unlock/@u.Id">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-teal btn-sm">Unlock account</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" action="/Admin/Customers/Lock/@u.Id"
+                      data-confirm="Lock this account? The customer won't be able to log in.">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger btn-sm">Lock account</button>
+                </form>
+                <p class="hint" style="margin-top:.6rem;">Locking stops new logins and signs them out within about 30 minutes. Their order history is kept.</p>
+            }
+        </section>
+    </div>
+</div>

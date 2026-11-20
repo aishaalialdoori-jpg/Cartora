@@ -60,6 +60,66 @@ namespace Cartora.Services
             }
         }
 
+        // "Your order has shipped / was delivered / was cancelled"
+        public void QueueStatusUpdate(Order order)
+        {
+            if (!Enabled) return;
+
+            var headline = order.Status switch
+            {
+                OrderStatus.Shipped => "Your order is on its way",
+                OrderStatus.Delivered => "Your order was delivered",
+                OrderStatus.Cancelled => "Your order was cancelled",
+                _ => null
+            };
+            if (headline == null) return;
+
+            try
+            {
+                var baseUrl = GetBaseUrl();
+                var receiptUrl = baseUrl == null
+                    ? null
+                    : $"{baseUrl}/Orders/Receipt/{order.OrderNumber}?t={order.AccessToken}";
+
+                var subject = $"{headline}: order {order.OrderNumber}";
+
+                var extra = order.Status switch
+                {
+                    OrderStatus.Shipped => "It is on its way to you now.",
+                    OrderStatus.Delivered => order.PaymentMethod == PaymentMethod.CashOnDelivery
+                        ? $"Thank you! We have received your cash payment of {_store.Format(order.Total)}."
+                        : "We hope you enjoy it!",
+                    _ => order.PaymentMethod == PaymentMethod.Card && order.PaymentStatus == PaymentStatus.Paid
+                        ? "You paid by card, so we will refund you. If you have any questions, just reply to this email."
+                        : "If you did not ask for this, please contact us."
+                };
+
+                var sb = new StringBuilder();
+                sb.Append("<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1B1F2A;\">");
+                sb.Append($"<div style=\"background:#14213D;color:#fff;padding:18px 22px;border-radius:14px 14px 0 0;font-size:22px;font-weight:bold;\">{E(_store.StoreName)}</div>");
+                sb.Append("<div style=\"border:1px solid #E3E6F0;border-top:0;padding:22px;border-radius:0 0 14px 14px;\">");
+                sb.Append($"<h2 style=\"margin:0 0 8px;color:#14213D;\">{E(headline)}</h2>");
+                sb.Append($"<p>Hi {E(order.CustomerName.Split(' ')[0])}, your order <strong>{E(order.OrderNumber)}</strong> is now <strong>{E(OrderDisplay.StatusLabel(order.Status).ToLowerInvariant())}</strong>.</p>");
+                sb.Append($"<p>{E(extra)}</p>");
+                if (receiptUrl != null)
+                    sb.Append($"<p style=\"margin:20px 0 0;\"><a href=\"{E(receiptUrl)}\" style=\"background:#FF5A36;color:#14213D;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold;display:inline-block;\">View your order</a></p>");
+                sb.Append("</div></div>");
+
+                var text = $"Hi {order.CustomerName}, your order {order.OrderNumber} is now {OrderDisplay.StatusLabel(order.Status).ToLowerInvariant()}. {extra}"
+                         + (receiptUrl != null ? $"\n\nYour order: {receiptUrl}" : string.Empty);
+
+                var to = order.Email;
+                var name = order.CustomerName;
+                var html = sb.ToString();
+
+                _ = Task.Run(() => SendAsync(to, name, subject, html, text));
+            }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex, "Could not prepare the status email for {Order}", order.OrderNumber);
+            }
+        }
+
         private string? GetBaseUrl()
         {
             var req = _http.HttpContext?.Request;

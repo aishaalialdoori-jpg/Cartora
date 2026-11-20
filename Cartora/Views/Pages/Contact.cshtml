@@ -1,0 +1,27 @@
+﻿@{
+    ViewData["Title"] = "Contact us";
+    var s = Store.Value;
+}
+
+<div class="container page-content">
+    <h1>Contact us</h1>
+    <p class="draft-note">Template text: check that your details are right in appsettings.json, then delete this line.</p>
+
+    <p>We're happy to help with questions about products, orders and deliveries. Please include your order number if you have one.</p>
+
+    <dl class="contact-list">
+        @if (!string.IsNullOrWhiteSpace(s.ContactEmail))
+        {
+            <dt>Email</dt><dd><a href="mailto:@s.ContactEmail">@s.ContactEmail</a></dd>
+        }
+        @if (!string.IsNullOrWhiteSpace(s.ContactPhone))
+        {
+            <dt>Phone</dt><dd><a href="tel:@s.ContactPhone">@s.ContactPhone</a></dd>
+        }
+        @if (!string.IsNullOrWhiteSpace(s.Address))
+        {
+            <dt>Address</dt><dd>@s.Address</dd>
+        }
+        <dt>Opening hours</dt><dd>[Add your hours here]</dd>
+    </dl>
+</div>

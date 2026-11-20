@@ -63,6 +63,11 @@ namespace Cartora.Data
             builder.Entity<Product>().HasIndex(p => p.Slug).IsUnique();
             builder.Entity<DiscountCode>().HasIndex(d => d.Code).IsUnique();
             builder.Entity<Order>().HasIndex(o => o.OrderNumber).IsUnique();
+            // Speed: the admin and the store filter and sort on these
+            builder.Entity<Order>().HasIndex(o => o.CreatedAt);
+            builder.Entity<Order>().HasIndex(o => o.Email);
+            builder.Entity<Order>().HasIndex(o => o.PaymentReference);
+            builder.Entity<Product>().HasIndex(p => new { p.IsActive, p.CategoryId });
         }
     }
 }

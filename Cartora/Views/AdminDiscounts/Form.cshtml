@@ -1,0 +1,139 @@
+﻿@model DiscountFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "New discount code" : "Edit code " + Model.Code;
+}
+
+@section Scripts {
+    <script>
+        // Show the right hint for the chosen type
+        (function () {
+            var type = document.getElementById('DiscountType');
+            var hint = document.getElementById('valueHint');
+            if (!type || !hint) return;
+            function update() {
+                hint.textContent = type.value === 'Percentage'
+                    ? 'A percentage, for example 10 means 10% off the products.'
+                    : 'An amount in @Store.Value.Currency taken off the products, for example 20.';
+            }
+            type.addEventListener('change', update);
+            update();
+
+            // Codes are always capital letters
+            var code = document.getElementById('Code');
+            if (code) code.addEventListener('input', function () { code.value = code.value.toUpperCase().replace(/\s+/g, ''); });
+        })();
+    </script>
+}
+
+<form method="post" action="@(isNew ? "/Admin/Discounts/Create" : "/Admin/Discounts/Edit/" + Model.Id)">
+    @Html.AntiForgeryToken()
+
+    <div class="detail-grid">
+
+        <section class="a-card">
+            <div asp-validation-summary="ModelOnly" class="form-errors"></div>
+
+            <div class="a-form" style="grid-template-columns:1fr;">
+                <div>
+                    <div class="field">
+                        <label asp-for="Code">Code</label>
+                        <input asp-for="Code" class="input" required maxlength="40" autocomplete="off" style="text-transform:uppercase; letter-spacing:.08em;" />
+                        <span class="hint">What the shopper types, for example WELCOME10 or SUMMER25. Letters, numbers, dashes and underscores.</span>
+                        <span asp-validation-for="Code" class="field-error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Description">Note (optional)</label>
+                        <input asp-for="Description" class="input" maxlength="200" placeholder="For your own reference" />
+                        <span asp-validation-for="Description" class="field-error"></span>
+                    </div>
+
+                    <div class="two">
+                        <div class="field">
+                            <label asp-for="DiscountType">Type</label>
+                            <select asp-for="DiscountType" class="input">
+                                <option value="Percentage" selected="@(Model.DiscountType == DiscountType.Percentage)">Percentage off</option>
+                                <option value="FixedAmount" selected="@(Model.DiscountType == DiscountType.FixedAmount)">Fixed amount off</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label asp-for="Value">Value</label>
+                            <input asp-for="Value" type="number" step="0.01" min="0.01" class="input" required />
+                            <span asp-validation-for="Value" class="field-error"></span>
+                        </div>
+                    </div>
+                    <p class="hint" id="valueHint" style="margin-top:-.4rem; margin-bottom:1rem;"></p>
+
+                    <div class="two">
+                        <div class="field">
+                            <label asp-for="MinimumOrderAmount">Minimum order (@Store.Value.Currency, optional)</label>
+                            <input asp-for="MinimumOrderAmount" type="number" step="0.01" min="0.01" class="input" />
+                            <span class="hint">Checked against the products total, before delivery.</span>
+                            <span asp-validation-for="MinimumOrderAmount" class="field-error"></span>
+                        </div>
+                        <div class="field">
+                            <label asp-for="MaxUses">Maximum uses (optional)</label>
+                            <input asp-for="MaxUses" type="number" step="1" min="1" class="input" />
+                            <span class="hint">Empty means unlimited.</span>
+                            <span asp-validation-for="MaxUses" class="field-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="ExpiresOn">Last day it works (optional)</label>
+                        <input asp-for="ExpiresOn" type="date" class="input" style="max-width:220px;" />
+                        <span class="hint">It works until the end of this day (UTC). Empty means it never expires.</span>
+                        <span asp-validation-for="ExpiresOn" class="field-error"></span>
+                    </div>
+
+                    <label class="switch-row"><input asp-for="IsActive" /> Switched on (shoppers can use it)</label>
+                    <label class="switch-row"><input asp-for="IsWelcomeCode" /> Welcome code (shown in the first-visit pop-up and top bar; it only works on a customer's first order)</label>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">@(isNew ? "Create code" : "Save code")</button>
+                        <a class="btn btn-outline" href="/Admin/Discounts">Back to codes</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @if (!isNew)
+        {
+            <aside>
+                <section class="a-card">
+                    <h2>Usage</h2>
+                    <dl class="kv">
+                        <dt>Times used</dt><dd>@Model.TimesUsed</dd>
+                        <dt>Discount given</dt><dd>@Store.Value.Format(Model.TotalDiscountGiven)</dd>
+                    </dl>
+                    <p class="hint" style="margin-top:.7rem;">Changing a code only affects future orders. Cancelled orders aren't counted.</p>
+                </section>
+
+                <section class="a-card">
+                    <h2>Latest orders with this code</h2>
+                    @if (!Model.RecentOrders.Any())
+                    {
+                        <p class="hint">Not used yet.</p>
+                    }
+                    else
+                    {
+                        <div class="table-wrap">
+                            <table class="a-table">
+                                <tbody>
+                                    @foreach (var o in Model.RecentOrders)
+                                    {
+                                        <tr>
+                                            <td><a href="/Admin/Orders/Details/@o.OrderNumber"><strong>@o.OrderNumber</strong></a></td>
+                                            <td class="num">-@Store.Value.Format(o.DiscountAmount)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            </aside>
+        }
+    </div>
+</form>

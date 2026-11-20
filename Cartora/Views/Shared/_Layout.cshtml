@@ -19,9 +19,12 @@
     <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/offer.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/polish.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
+
+    <a class="skip-link" href="#main">Skip to main content</a>
 
     @await Component.InvokeAsync("WelcomeOffer")
 
@@ -80,7 +83,7 @@
         </nav>
     </header>
 
-    <main>
+    <main id="main" tabindex="-1">
         @RenderBody()
     </main>
 
@@ -98,10 +101,12 @@
             </div>
             <div>
                 <h4>Help</h4>
-                <a href="#">Shipping</a>
-                <a href="#">Returns</a>
-                <a href="#">FAQ</a>
-                <a href="#">Contact</a>
+                <a href="/shipping">Shipping</a>
+                <a href="/returns">Returns</a>
+                <a href="/faq">FAQ</a>
+                <a href="/contact">Contact</a>
+                <a href="/privacy">Privacy policy</a>
+                <a href="/terms">Terms</a>
             </div>
             <div>
                 <h4>Payment</h4>

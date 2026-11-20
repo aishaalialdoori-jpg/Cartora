@@ -272,8 +272,14 @@ namespace Cartora.Migrations
 
                     b.HasIndex("ApplicationUserId");
 
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("Email");
+
                     b.HasIndex("OrderNumber")
                         .IsUnique();
+
+                    b.HasIndex("PaymentReference");
 
                     b.ToTable("Orders");
                 });
@@ -376,6 +382,8 @@ namespace Cartora.Migrations
 
                     b.HasIndex("Slug")
                         .IsUnique();
+
+                    b.HasIndex("IsActive", "CategoryId");
 
                     b.ToTable("Products");
                 });

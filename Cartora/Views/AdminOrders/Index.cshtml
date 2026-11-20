@@ -1,0 +1,91 @@
+﻿@model AdminOrderListViewModel
+@{
+    ViewData["Title"] = "Orders";
+
+    string Url2(string? status, int page = 1) => Url.Action("Index", "AdminOrders", new
+    {
+        q = Model.Q, status, payment = Model.Payment, page = page == 1 ? (int?)null : page
+    })!;
+
+    int Count(OrderStatus s) => Model.Counts.TryGetValue(s, out var n) ? n : 0;
+    string On(string? s) => string.Equals(Model.Status ?? "", s ?? "", StringComparison.OrdinalIgnoreCase) ? "on" : "";
+}
+
+<div class="tabs-row">
+    <a class="@On(null)" href="@Url2(null)">All <small>@Model.AllCount</small></a>
+    @foreach (var s in new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Shipped, OrderStatus.Delivered, OrderStatus.Cancelled })
+    {
+        <a class="@On(s.ToString())" href="@Url2(s.ToString())">@OrderDisplay.StatusLabel(s) <small>@Count(s)</small></a>
+    }
+</div>
+
+<section class="a-card">
+    <form method="get" action="/Admin/Orders" class="a-filters">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <div class="field">
+            <label for="q">Search</label>
+            <input id="q" name="q" class="input" value="@Model.Q" placeholder="Order no., name, email, phone" />
+        </div>
+        <div class="field">
+            <label for="payment">Payment</label>
+            <select id="payment" name="payment" class="input">
+                <option value="">Any</option>
+                <option value="cod"    selected="@(Model.Payment == "cod")">Cash on delivery</option>
+                <option value="card"   selected="@(Model.Payment == "card")">Card</option>
+                <option value="paid"   selected="@(Model.Payment == "paid")">Paid</option>
+                <option value="unpaid" selected="@(Model.Payment == "unpaid")">Not paid yet</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+        <a href="/Admin/Orders" class="btn btn-outline btn-sm">Clear</a>
+    </form>
+
+    @if (!Model.Orders.Any())
+    {
+        <p class="hint">No orders match.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="a-table">
+                <thead>
+                    <tr><th>Order</th><th>Customer</th><th class="num">Items</th><th class="num">Total</th><th>Payment</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.Orders)
+                    {
+                        <tr>
+                            <td>
+                                <a class="name" href="/Admin/Orders/Details/@o.OrderNumber">@o.OrderNumber</a>
+                                <div class="sub"><time data-local datetime="@OrderDisplay.Iso(o.CreatedAt)">@OrderDisplay.UtcText(o.CreatedAt)</time></div>
+                            </td>
+                            <td>
+                                @o.CustomerName
+                                <div class="sub">@o.Email</div>
+                            </td>
+                            <td class="num">@o.Items.Sum(i => i.Quantity)</td>
+                            <td class="num"><strong>@Store.Value.Format(o.Total)</strong></td>
+                            <td>
+                                @OrderDisplay.PaymentMethodLabel(o.PaymentMethod)
+                                <div class="sub">@OrderDisplay.PaymentLabel(o)</div>
+                            </td>
+                            <td>
+                                <span class="pill @(o.Status == OrderStatus.Cancelled ? "out" : o.Status == OrderStatus.Delivered ? "ok" : "low")">@OrderDisplay.StatusLabel(o.Status)</span>
+                            </td>
+                            <td><a class="btn btn-outline btn-sm" href="/Admin/Orders/Details/@o.OrderNumber">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pager" aria-label="Pages">
+                <a class="btn btn-outline btn-sm @(Model.Page <= 1 ? "disabled" : "")" href="@Url2(Model.Status, Model.Page - 1)">&larr; Previous</a>
+                <span class="current">Page @Model.Page of @Model.TotalPages</span>
+                <a class="btn btn-outline btn-sm @(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@Url2(Model.Status, Model.Page + 1)">Next &rarr;</a>
+            </nav>
+        }
+    }
+</section>

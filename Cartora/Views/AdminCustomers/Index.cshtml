@@ -1,0 +1,60 @@
+﻿@model AdminCustomerListViewModel
+@{
+    ViewData["Title"] = "Customers";
+
+    string PageUrl(int p) => Url.Action("Index", "AdminCustomers", new { q = Model.Q, page = p == 1 ? (int?)null : p })!;
+}
+
+<section class="a-card">
+    <div class="a-head">
+        <h2>@Model.TotalCount customer@(Model.TotalCount == 1 ? "" : "s")</h2>
+    </div>
+
+    <form method="get" action="/Admin/Customers" class="a-filters">
+        <div class="field">
+            <label for="q">Search</label>
+            <input id="q" name="q" class="input" value="@Model.Q" placeholder="Name, email, phone" />
+        </div>
+        <button type="submit" class="btn btn-dark btn-sm">Search</button>
+        <a href="/Admin/Customers" class="btn btn-outline btn-sm">Clear</a>
+    </form>
+
+    @if (!Model.Customers.Any())
+    {
+        <p class="hint">No customers yet. Accounts appear here when shoppers register.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="a-table">
+                <thead><tr><th>Customer</th><th>Phone</th><th>Joined</th><th class="num">Orders</th><th class="num">Spent</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Customers)
+                    {
+                        <tr>
+                            <td>
+                                <a class="name" href="/Admin/Customers/Details/@c.User.Id">@c.User.FullName</a>
+                                <div class="sub">@c.User.Email</div>
+                            </td>
+                            <td>@c.User.PhoneNumber</td>
+                            <td><time data-local datetime="@OrderDisplay.Iso(c.User.CreatedAt)">@OrderDisplay.UtcText(c.User.CreatedAt)</time></td>
+                            <td class="num">@c.OrderCount</td>
+                            <td class="num"><strong>@Store.Value.Format(c.Spent)</strong></td>
+                            <td><span class="pill @(c.Locked ? "out" : "ok")">@(c.Locked ? "Locked" : "Active")</span></td>
+                            <td><a class="btn btn-outline btn-sm" href="/Admin/Customers/Details/@c.User.Id">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pager" aria-label="Pages">
+                <a class="btn btn-outline btn-sm @(Model.Page <= 1 ? "disabled" : "")" href="@PageUrl(Model.Page - 1)">&larr; Previous</a>
+                <span class="current">Page @Model.Page of @Model.TotalPages</span>
+                <a class="btn btn-outline btn-sm @(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@PageUrl(Model.Page + 1)">Next &rarr;</a>
+            </nav>
+        }
+    }
+</section>
