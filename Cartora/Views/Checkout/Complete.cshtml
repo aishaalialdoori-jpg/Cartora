@@ -1,0 +1,74 @@
+﻿@model Order
+@{
+    ViewData["Title"] = "Thank you";
+    var isCard = Model.PaymentMethod == PaymentMethod.Card;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+
+<div class="container checkout-page">
+    <div class="thanks">
+        <div class="ico" aria-hidden="true">&#127881;</div>
+        <h1>Thank you, @Model.CustomerName.Split(' ')[0]!</h1>
+        <p>Your order <strong>@Model.OrderNumber</strong> has been placed.
+           We sent the details to <strong>@Model.Email</strong>.</p>
+
+        <div class="thanks-status">
+            @if (isCard)
+            {
+                <span class="badge badge-new">Paid by card</span>
+            }
+            else
+            {
+                <span class="badge badge-deal">Pay on delivery</span>
+                <span>Please have <strong>@Store.Value.Format(Model.Total)</strong> ready in cash.</span>
+            }
+        </div>
+    </div>
+
+    <div class="co-card" style="max-width:760px; margin:1.5rem auto 0;">
+        <h2>Order summary</h2>
+
+        <ul class="receipt-lines">
+            @foreach (var item in Model.Items)
+            {
+                <li>
+                    <img src="@(item.ImagePath ?? "/images/placeholder.svg")" alt="" loading="lazy"
+                         onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                    <span class="rl-name">@item.ProductName <small>x @item.Quantity</small></span>
+                    <span class="rl-price">@Store.Value.Format(item.UnitPrice * item.Quantity)</span>
+                </li>
+            }
+        </ul>
+
+        <div class="co-totals">
+            <div class="sum-row"><span>Subtotal</span><span>@Store.Value.Format(Model.Subtotal)</span></div>
+            @if (Model.DiscountAmount > 0)
+            {
+                <div class="sum-row discount"><span>Discount (@Model.DiscountCodeUsed)</span><span>-@Store.Value.Format(Model.DiscountAmount)</span></div>
+            }
+            <div class="sum-row"><span>Delivery</span><span>@(Model.ShippingFee == 0 ? "Free" : Store.Value.Format(Model.ShippingFee))</span></div>
+            <div class="sum-row total"><span>Total</span><span>@Store.Value.Format(Model.Total)</span></div>
+        </div>
+
+        <p class="co-note" style="margin-top:1rem;">
+            <strong>Delivering to:</strong> @Model.CustomerName, @Model.ShippingAddress, @Model.City
+        </p>
+
+        <div class="thanks-actions">
+            <a class="btn btn-primary" href="/Orders/Receipt/@Model.OrderNumber?t=@Model.AccessToken">View &amp; print receipt</a>
+            <a class="btn btn-outline" href="/Products">Continue shopping</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // The order is placed: empty the cart and remember that the welcome offer is used up
+        if (window.Cartora) { Cartora.clear(); }
+        try { localStorage.setItem('cartora_welcome_used', '1'); } catch (e) { }
+    </script>
+}

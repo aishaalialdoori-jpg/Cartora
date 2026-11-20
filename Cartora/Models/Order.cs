@@ -83,9 +83,12 @@ namespace Cartora.Models
         public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
-        // Filled in when paying by card (Part 10)
         [MaxLength(100)]
         public string? PaymentReference { get; set; }
+
+        // A long random value in the order links, so guests can see only their own order
+        [MaxLength(40)]
+        public string AccessToken { get; set; } = string.Empty;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

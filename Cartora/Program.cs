@@ -11,6 +11,15 @@ builder.Services.AddDbContext<Cartora.Data.CartoraDbContext>(options =>
 
 builder.Services.Configure<Cartora.Models.StoreSettings>(builder.Configuration.GetSection("Store"));
 
+builder.Services.AddScoped<Cartora.Services.CheckoutService>();
+
+// Stripe (test or live key comes from User Secrets / Azure settings)
+var stripeKey = builder.Configuration["Stripe:SecretKey"];
+if (!string.IsNullOrWhiteSpace(stripeKey))
+{
+    Stripe.StripeConfiguration.ApiKey = stripeKey;
+}
+
 builder.Services.AddIdentity<Cartora.Models.ApplicationUser, Microsoft.AspNetCore.Identity.IdentityRole>(options =>
 {
     options.Password.RequireNonAlphanumeric = false;

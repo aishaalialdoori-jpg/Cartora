@@ -1,0 +1,133 @@
+﻿@model CheckoutPageViewModel
+@{
+    ViewData["Title"] = "Checkout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+
+<div class="container checkout-page">
+    <h1>Checkout</h1>
+
+    @if (TempData["CheckoutMessage"] is string flash)
+    {
+        <div class="flash" role="status">@flash</div>
+    }
+
+    @Html.AntiForgeryToken()
+
+    <!-- shown when the cart is empty -->
+    <div id="emptyState" class="cart-empty" hidden>
+        <div class="ico" aria-hidden="true">&#128722;</div>
+        <h2>Your cart is empty</h2>
+        <p>Add something you like, then come back to check out.</p>
+        <a class="btn btn-primary" href="/Products">Start shopping</a>
+    </div>
+
+    <div class="checkout-layout" id="checkoutLayout">
+
+        <!-- ================= LEFT: details ================= -->
+        <form id="checkoutForm" novalidate data-card-enabled="@(Model.CardEnabled ? "true" : "false")">
+
+            <div id="formErrors" class="form-errors" role="alert" hidden></div>
+
+            <section class="co-card">
+                <h2>1. Contact</h2>
+                @if (!Model.IsLoggedIn)
+                {
+                    <p class="co-note">Have an account? <a href="/Account/Login?returnUrl=%2FCheckout">Log in</a> to fill this in for you. Or just continue as a guest.</p>
+                }
+                <div class="field">
+                    <label for="fullName">Full name</label>
+                    <input id="fullName" name="fullName" class="input" autocomplete="name" required value="@Model.FullName" />
+                    <span class="field-error" data-error-for="fullName"></span>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input id="email" name="email" type="email" class="input" autocomplete="email" required value="@Model.Email" />
+                        <span class="field-error" data-error-for="email"></span>
+                    </div>
+                    <div class="field">
+                        <label for="phone">Phone</label>
+                        <input id="phone" name="phone" type="tel" class="input" autocomplete="tel" required value="@Model.Phone" />
+                        <span class="field-error" data-error-for="phone"></span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="co-card">
+                <h2>2. Delivery</h2>
+                <div class="field">
+                    <label for="address">Address</label>
+                    <textarea id="address" name="address" class="input" rows="2" autocomplete="street-address" required placeholder="Building, street, area"></textarea>
+                    <span class="field-error" data-error-for="address"></span>
+                </div>
+                <div class="field">
+                    <label for="city">City</label>
+                    <input id="city" name="city" class="input" autocomplete="address-level2" required />
+                    <span class="field-error" data-error-for="city"></span>
+                </div>
+                <div class="field">
+                    <label for="notes">Delivery notes (optional)</label>
+                    <textarea id="notes" name="notes" class="input" rows="2" maxlength="500" placeholder="Gate code, best time to call..."></textarea>
+                    <span class="field-error" data-error-for="notes"></span>
+                </div>
+            </section>
+
+            <section class="co-card">
+                <h2>3. Payment</h2>
+                <fieldset class="pay-options">
+                    <legend class="sr-only">Payment method</legend>
+
+                    @if (Model.CardEnabled)
+                    {
+                        <label class="pay-option">
+                            <input type="radio" name="paymentMethod" value="card" checked="checked" />
+                            <span>
+                                <strong>Credit or debit card</strong>
+                                <small>You'll enter your card on Stripe's secure page. We never see your card number.</small>
+                            </span>
+                        </label>
+                    }
+
+                    <label class="pay-option">
+                        <input type="radio" name="paymentMethod" value="cod" checked="@(!Model.CardEnabled)" />
+                        <span>
+                            <strong>Cash on delivery</strong>
+                            <small>Pay in cash when your order arrives.</small>
+                        </span>
+                    </label>
+                </fieldset>
+                <span class="field-error" data-error-for="paymentMethod"></span>
+            </section>
+
+            <button type="submit" class="btn btn-primary btn-block place-btn" id="placeOrderBtn">Place order</button>
+            <p class="co-note center">By placing your order you agree to our delivery and returns policy.</p>
+        </form>
+
+        <!-- ================= RIGHT: summary ================= -->
+        <aside class="co-summary" aria-label="Order summary">
+            <h2>Your order</h2>
+            <div id="coLines" class="co-lines"><p class="cart-loading">Loading...</p></div>
+
+            <div class="code-box">
+                <label for="codeInput">Discount code</label>
+                <div class="code-row">
+                    <input id="codeInput" class="input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Paste or type your code" />
+                    <button type="button" class="btn btn-dark" id="applyBtn">Apply</button>
+                </div>
+                <p id="codeMsg" class="code-msg" role="status"></p>
+                <span class="field-error" data-error-for="discountCode"></span>
+            </div>
+
+            <div id="coTotals" class="co-totals"></div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/checkout.js" asp-append-version="true"></script>
+}
