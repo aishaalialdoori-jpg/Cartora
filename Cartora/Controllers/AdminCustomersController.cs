@@ -131,7 +131,7 @@ namespace Cartora.Controllers
                 user.AccountType == "Seller" ? "Your seller account is approved" : "Your business account is approved",
                 user.AccountType == "Seller" ? "Your seller account is approved" : "Your business account is approved",
                 user.AccountType == "Seller"
-                    ? "Log in and open My products (top right) to add your first product.\nEach product is checked by our team before it appears in the shop."
+                   ? "Log in and open Seller dashboard (top right) to add your first product and see your orders.\nEach product is checked by our team before it appears in the shop."
                     : "Log in to see wholesale prices on products that have them.");
 
             TempData["Flash"] = user.AccountType == "Seller"

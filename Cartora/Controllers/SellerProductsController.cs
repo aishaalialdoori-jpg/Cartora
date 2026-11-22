@@ -31,6 +31,36 @@ namespace Cartora.Controllers
         private string UserId => _users.GetUserId(User)!;
 
         // ---------------------------------------------------------------
+        // The seller's home page: numbers and what to do next
+        // ---------------------------------------------------------------
+        [HttpGet("~/Seller")]
+        public async Task<IActionResult> Dashboard()
+        {
+            var id = UserId;
+            var products = _db.Products.AsNoTracking().Where(p => p.SellerId == id);
+            var lines = _db.OrderItems.AsNoTracking()
+                .Where(i => i.Product!.SellerId == id && i.Order!.Status != OrderStatus.Cancelled);
+
+            var vm = new SellerDashboardViewModel
+            {
+                TotalProducts = await products.CountAsync(),
+                LiveProducts = await products.CountAsync(p => p.IsApproved && p.IsActive),
+                WaitingApproval = await products.CountAsync(p => !p.IsApproved),
+                ToShip = await lines.CountAsync(i => i.ShippedAt == null
+                    && (i.Order!.PaymentMethod == PaymentMethod.CashOnDelivery || i.Order.PaymentStatus == PaymentStatus.Paid)),
+                Shipped = await lines.CountAsync(i => i.ShippedAt != null),
+                Earned = await lines.Where(i => i.ShippedAt != null).SumAsync(i => (decimal?)(i.UnitPrice * i.Quantity)) ?? 0m,
+                Recent = await _db.OrderItems.AsNoTracking()
+                    .Include(i => i.Order)
+                    .Where(i => i.Product!.SellerId == id && i.Order!.Status != OrderStatus.Cancelled)
+                    .OrderByDescending(i => i.Order!.CreatedAt)
+                    .Take(5)
+                    .ToListAsync()
+            };
+            return View(vm);
+        }
+
+        // ---------------------------------------------------------------
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
@@ -157,10 +187,47 @@ namespace Cartora.Controllers
             var lines = await _db.OrderItems.AsNoTracking()
                 .Include(i => i.Order)
                 .Where(i => i.Product!.SellerId == uid && i.Order!.Status != OrderStatus.Cancelled)
-                .OrderByDescending(i => i.Order!.CreatedAt)
-                .Take(100)
+                .OrderBy(i => i.ShippedAt != null)
+                .ThenByDescending(i => i.Order!.CreatedAt)
+                .Take(200)
                 .ToListAsync();
             return View(lines);
+        }
+
+        // ---------------------------------------------------------------
+        // Mark one of my items as shipped
+        // ---------------------------------------------------------------
+        [HttpPost("Ship/{id:int}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Ship(int id)
+        {
+            var uid = UserId;
+            var line = await _db.OrderItems.Include(i => i.Order)
+                .FirstOrDefaultAsync(i => i.Id == id && i.Product!.SellerId == uid);
+            if (line == null) return NotFound();
+
+            if (line.Order!.Status == OrderStatus.Cancelled)
+            {
+                TempData["FlashError"] = "This order was cancelled, so there is nothing to ship.";
+                return RedirectToAction(nameof(Orders));
+            }
+
+            var ready = line.Order.PaymentMethod == PaymentMethod.CashOnDelivery
+                     || line.Order.PaymentStatus == PaymentStatus.Paid;
+            if (!ready)
+            {
+                TempData["FlashError"] = "The customer has not paid yet. Ship this item after the payment is confirmed.";
+                return RedirectToAction(nameof(Orders));
+            }
+
+            if (line.ShippedAt == null)
+            {
+                line.ShippedAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync();
+            }
+
+            TempData["Flash"] = $"\"{line.ProductName}\" is marked as shipped.";
+            return RedirectToAction(nameof(Orders));
         }
     }
 }

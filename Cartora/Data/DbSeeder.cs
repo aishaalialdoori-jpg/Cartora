@@ -326,9 +326,20 @@ namespace Cartora.Data
         // It only adds one when there is no first-order code at all, so a code you switched
         // off or changed yourself is left alone.
         // ---------------------------------------------------------------
+        // ---------------------------------------------------------------
+        // Keeps the discount codes visible to shoppers:
+        //  1. If none of your codes is shown to customers (this happens to codes created before the
+        //     "show to customers" option existed), they are all switched to shown.
+        //  2. If the store has no first-order code at all, WELCOME10 (10% off the first order) is added.
+        // A code you switch off or hide yourself afterwards is left alone.
+        // ---------------------------------------------------------------
         private static async Task EnsureWelcomeCodeAsync(CartoraDbContext db)
-
         {
+            if (await db.DiscountCodes.AnyAsync() && !await db.DiscountCodes.AnyAsync(d => d.IsPublic))
+            {
+                await db.DiscountCodes.ExecuteUpdateAsync(s => s.SetProperty(d => d.IsPublic, true));
+            }
+
             if (await db.DiscountCodes.AnyAsync(d => d.FirstOrderOnly)) return;
 
             var welcome = await db.DiscountCodes.FirstOrDefaultAsync(d => d.Code == "WELCOME10");
@@ -355,7 +366,6 @@ namespace Cartora.Data
             }
             await db.SaveChangesAsync();
         }
-
         // ---------------------------------------------------------------
         // The old "welcome code" switch is gone. A welcome code is now simply a code
         // that works on a customer's first order only. This turns old welcome codes

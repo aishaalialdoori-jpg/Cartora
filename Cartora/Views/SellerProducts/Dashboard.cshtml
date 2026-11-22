@@ -1,0 +1,74 @@
+﻿@model SellerDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_SellerLayout";
+}
+
+<div class="tiles">
+    <div class="tile">
+        <div class="label">Products in the shop</div>
+        <div class="value">@Model.LiveProducts</div>
+        <div class="sub">@Model.TotalProducts in total</div>
+    </div>
+    <div class="tile">
+        <div class="label">Waiting for approval</div>
+        <div class="value">@Model.WaitingApproval</div>
+        <div class="sub">checked by our team</div>
+    </div>
+    <div class="tile">
+        <div class="label">To ship</div>
+        <div class="value">@Model.ToShip</div>
+        <div class="sub">paid or cash on delivery</div>
+    </div>
+    <div class="tile">
+        <div class="label">Shipped</div>
+        <div class="value">@Model.Shipped</div>
+        <div class="sub">worth @Store.Value.Format(Model.Earned)</div>
+    </div>
+</div>
+
+<section class="a-card">
+    <div class="a-head">
+        <h2>How selling works</h2>
+    </div>
+    <ol class="step-list">
+        <li>Open <strong>Add a product</strong>. Fill in the name, category, price, material, sizes with stock, and add photos (JPG, PNG or WEBP, under 3 MB each).</li>
+        <li>Save. The product shows <strong>Waiting for approval</strong> in <strong>My products</strong> until our team checks it.</li>
+        <li>Once approved, it appears in the shop under its category.</li>
+        <li>When someone orders it, it appears under <strong>Orders to ship</strong> with the delivery details. Pack it, send it, then click <strong>Mark as shipped</strong>.</li>
+    </ol>
+    <p>
+        <a class="btn btn-primary" href="/Seller/Products/Create" style="width:auto;">Add a product</a>
+        <a class="btn btn-outline" href="/Seller/Products/Orders">Orders to ship</a>
+    </p>
+</section>
+
+<section class="a-card">
+    <div class="a-head">
+        <h2>Latest orders for your products</h2>
+        <a class="btn btn-outline btn-sm" href="/Seller/Products/Orders">All orders</a>
+    </div>
+    @if (!Model.Recent.Any())
+    {
+        <p class="hint">No orders yet. They appear here as soon as a customer buys one of your products.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="a-table">
+                <thead><tr><th>Order</th><th>Product</th><th class="num">Qty</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var i in Model.Recent)
+                    {
+                        <tr>
+                            <td>@i.Order!.OrderNumber<div class="sub">@i.Order.CreatedAt.ToString("d MMM yyyy")</div></td>
+                            <td>@i.ProductName@(string.IsNullOrEmpty(i.Size) ? "" : " (size " + i.Size + ")")</td>
+                            <td class="num">@i.Quantity</td>
+                            <td>@(i.ShippedAt != null ? "Shipped" : "To ship")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

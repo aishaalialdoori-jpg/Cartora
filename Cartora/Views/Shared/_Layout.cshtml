@@ -46,7 +46,7 @@
                     }
                     if (User.IsInRole("Seller"))
                     {
-                        <a href="/Seller/Products">My products</a>
+                        <a href="/Seller">Seller dashboard</a>
                     }
 
                     <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
@@ -61,6 +61,22 @@
             </span>
         </div>
     </div>
+
+    @if (User.IsInRole("Seller"))
+    {
+        <div class="role-notice" id="roleNotice" data-key="cartora_seller_notice" hidden>
+            <span>Your seller account is approved. Open your seller dashboard to add products and see your orders.</span>
+            <a class="btn btn-dark btn-sm" href="/Seller">Open seller dashboard</a>
+            <button type="button" class="link-btn" data-notice-close>Dismiss</button>
+        </div>
+    }
+    else if (User.IsInRole("BusinessBuyer"))
+    {
+        <div class="role-notice" id="roleNotice" data-key="cartora_business_notice" hidden>
+            <span>Your business account is approved. Wholesale prices show on products that have them.</span>
+            <button type="button" class="link-btn" data-notice-close>Dismiss</button>
+        </div>
+    }
 
     <header class="site-header">
         <div class="container header-row">
@@ -137,6 +153,7 @@
     <script src="~/js/cart.js" asp-append-version="true"></script>
     <script src="~/js/wishlist.js" asp-append-version="true"></script>
     <script src="~/js/offer.js" asp-append-version="true"></script>
+    <script src="~/js/role-notice.js" asp-append-version="true"></script>
     <script src="~/js/local-time.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

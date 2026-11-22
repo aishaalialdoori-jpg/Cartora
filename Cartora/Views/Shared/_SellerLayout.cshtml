@@ -1,0 +1,77 @@
+﻿@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string On(params string[] names) => names.Contains(action, StringComparer.OrdinalIgnoreCase) ? "active" : "";
+
+    var fullName = User.FindFirst("FullName")?.Value;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] | Seller | @Store.Value.StoreName</title>
+    <link rel="icon" href="~/images/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+    <link rel="stylesheet" href="~/css/palette.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <div class="admin-shell">
+
+        <aside class="admin-side" id="adminSide" aria-label="Seller menu">
+            <a class="admin-brand" href="/Seller">
+                <img src="~/images/favicon.svg" alt="" />
+                <span>@Store.Value.StoreName <em>Seller</em></span>
+            </a>
+
+            <nav class="admin-nav">
+                <a class="@On("Dashboard")" href="/Seller">Dashboard</a>
+                <a class="@On("Index", "Edit")" href="/Seller/Products">My products</a>
+                <a class="@On("Create")" href="/Seller/Products/Create">Add a product</a>
+                <a class="@On("Orders")" href="/Seller/Products/Orders">Orders to ship</a>
+            </nav>
+
+            <div class="side-foot">
+                <a href="/Account/MyAccount">My account</a>
+                <a href="/" target="_blank" rel="noopener">View store</a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="side-logout">Log out</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-top">
+                <button type="button" class="menu-btn" id="sideToggle" aria-label="Open menu" aria-controls="adminSide">Menu</button>
+                <h1 class="admin-title">@ViewData["Title"]</h1>
+                <span class="admin-user">@(string.IsNullOrEmpty(fullName) ? "Seller" : fullName)</span>
+            </header>
+
+            <main class="admin-content">
+                @if (TempData["Flash"] is string flash)
+                {
+                    <div class="flash" role="status">@flash</div>
+                }
+                @if (TempData["Saved"] is string saved)
+                {
+                    <div class="flash" role="status">@saved</div>
+                }
+                @if (TempData["FlashError"] is string flashError)
+                {
+                    <div class="form-errors" role="alert" style="margin-bottom:1rem;">@flashError</div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/js/local-time.js" asp-append-version="true"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,34 +1,65 @@
 ﻿@model List<OrderItem>
 @{
     ViewData["Title"] = "Orders to ship";
+    Layout = "_SellerLayout";
 }
 
-<div class="container page-content">
-    <h1>Orders to ship</h1>
-    <p><a href="/Seller/Products">Back to my products</a></p>
-
-    @if (!Model.Any())
-    {
-        <p>No orders contain your products yet.</p>
-    }
-    else
-    {
+@if (!Model.Any())
+{
+    <section class="a-card">
+        <p>No orders contain your products yet. When a customer buys one, it appears here with the delivery details.</p>
+    </section>
+}
+else
+{
+    <section class="a-card">
+        <p class="hint">Pack the item, send it to the address shown, then click <strong>Mark as shipped</strong>.</p>
         <div class="table-wrap">
             <table class="a-table">
-                <thead><tr><th>Order</th><th>Product</th><th class="num">Qty</th><th class="num">Line total</th><th>Status</th></tr></thead>
+                <thead>
+                    <tr><th>Order</th><th>Product</th><th class="num">Qty</th><th>Deliver to</th><th>Payment</th><th>Status</th></tr>
+                </thead>
                 <tbody>
                     @foreach (var i in Model)
                     {
+                        var o = i.Order!;
+                        var ready = o.PaymentMethod == PaymentMethod.CashOnDelivery || o.PaymentStatus == PaymentStatus.Paid;
                         <tr>
-                            <td>@i.Order!.OrderNumber<div class="sub">@i.Order.CreatedAt.ToString("d MMM yyyy")</div></td>
-                            <td>@i.ProductName@(string.IsNullOrEmpty(i.Size) ? "" : " (size " + i.Size + ")")</td>
+                            <td>@o.OrderNumber<div class="sub">@o.CreatedAt.ToString("d MMM yyyy")</div></td>
+                            <td>@i.ProductName@(string.IsNullOrEmpty(i.Size) ? "" : " (size " + i.Size + ")")<div class="sub">@Store.Value.Format(i.LineTotal)</div></td>
                             <td class="num">@i.Quantity</td>
-                            <td class="num">@Store.Value.Format(i.LineTotal)</td>
-                            <td>@OrderDisplay.StatusLabel(i.Order.Status)</td>
+                            <td>
+                                @o.CustomerName
+                                <div class="sub">@o.ShippingAddress, @o.City</div>
+                                <div class="sub">@o.Phone</div>
+                                @if (!string.IsNullOrWhiteSpace(o.Notes))
+                                {
+                                    <div class="sub">Note: @o.Notes</div>
+                                }
+                            </td>
+                            <td>@OrderDisplay.PaymentLabel(o)</td>
+                            <td>
+                                @if (i.ShippedAt != null)
+                                {
+                                    <span>Shipped</span>
+                                    <div class="sub">@i.ShippedAt.Value.ToString("d MMM yyyy")</div>
+                                }
+                                else if (!ready)
+                                {
+                                    <span>Waiting for payment</span>
+                                }
+                                else
+                                {
+                                    <form method="post" action="/Seller/Products/Ship/@i.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-primary btn-sm">Mark as shipped</button>
+                                    </form>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-    }
-</div>
+    </section>
+}

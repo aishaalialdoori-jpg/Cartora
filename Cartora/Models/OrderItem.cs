@@ -35,6 +35,9 @@ namespace Cartora.Models
 
         public int Quantity { get; set; }
 
+        // When the seller marked this item as shipped (null = not shipped yet)
+        public DateTime? ShippedAt { get; set; }
+
         [NotMapped]
         public decimal LineTotal => UnitPrice * Quantity;
     }
