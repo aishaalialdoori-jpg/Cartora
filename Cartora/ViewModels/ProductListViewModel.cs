@@ -14,6 +14,14 @@ namespace Cartora.ViewModels
         public decimal? MinPrice { get; set; }
         public decimal? MaxPrice { get; set; }
         public bool OnSale { get; set; }
+        public string? Brand { get; set; }
+        public string? Size { get; set; }
+        public string? Material { get; set; }
+
+        // Choices shown in the filter
+        public List<string> Brands { get; set; } = new();
+        public List<string> Materials { get; set; } = new();
+        public List<string> SizeOptions { get; set; } = new();
 
         // Paging
         public int Page { get; set; } = 1;

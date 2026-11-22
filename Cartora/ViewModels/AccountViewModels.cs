@@ -29,6 +29,18 @@ namespace Cartora.ViewModels
         [Compare("Password", ErrorMessage = "The two passwords do not match.")]
         public string ConfirmPassword { get; set; } = string.Empty;
 
+        // "Customer", "BusinessBuyer" or "Seller"
+        [Display(Name = "Account type")]
+        public string AccountType { get; set; } = "Customer";
+
+        [StringLength(150)]
+        [Display(Name = "Business name")]
+        public string? BusinessName { get; set; }
+
+        [StringLength(50)]
+        [Display(Name = "Tax registration number (TRN)")]
+        public string? TaxRegistrationNumber { get; set; }
+
         public string? ReturnUrl { get; set; }
     }
 
@@ -63,6 +75,9 @@ namespace Cartora.ViewModels
         public string Email { get; set; } = string.Empty;
         public string AccountType { get; set; } = string.Empty;
         public DateTime MemberSince { get; set; }
+
+        // The items this person offered through "Sell to us" (filled in by the controller)
+        public List<Cartora.Models.SellRequest> SellRequests { get; set; } = new();
     }
 
     public class ChangePasswordViewModel

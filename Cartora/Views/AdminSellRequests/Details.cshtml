@@ -1,0 +1,76 @@
+﻿@model AdminSellRequestViewModel
+@{
+    var r = Model.Request;
+    ViewData["Title"] = r.ItemName;
+    var photos = (r.PhotoPaths ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
+}
+
+<p><a href="/Admin/SellRequests">All requests</a></p>
+
+<div class="detail-grid">
+    <div>
+        <section class="a-card">
+            <h2>The item</h2>
+            <dl class="kv">
+                <dt>Item</dt><dd>@r.ItemName</dd>
+                <dt>Brand</dt><dd>@(string.IsNullOrEmpty(r.Brand) ? "Not given" : r.Brand)</dd>
+                <dt>Condition</dt><dd>@r.Condition</dd>
+                <dt>Asking price</dt><dd>@(r.AskingPrice.HasValue ? Store.Value.Format(r.AskingPrice.Value) : "Not given")</dd>
+                <dt>Description</dt><dd>@(string.IsNullOrEmpty(r.Description) ? "None" : r.Description)</dd>
+                <dt>Sent</dt><dd>@r.CreatedAt.ToString("d MMM yyyy, HH:mm") UTC</dd>
+            </dl>
+        </section>
+
+        @if (photos.Length > 0)
+        {
+            <section class="a-card">
+                <h2>Photos</h2>
+                <div class="img-grid">
+                    @foreach (var p in photos)
+                    {
+                        <a class="img-tile" href="@p" target="_blank" rel="noopener"><img src="@p" alt="Photo of @r.ItemName" /></a>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+
+    <div>
+        <section class="a-card">
+            <h2>Customer</h2>
+            <dl class="kv">
+                <dt>Name</dt><dd>@r.FullName</dd>
+                <dt>Email</dt><dd><a href="mailto:@r.Email">@r.Email</a></dd>
+                <dt>Phone</dt><dd>@r.Phone</dd>
+            </dl>
+        </section>
+
+        <section class="a-card">
+            <h2>Your answer</h2>
+            <form method="post" action="/Admin/SellRequests/Details/@r.Id">
+                @Html.AntiForgeryToken()
+                <div class="field">
+                    <label for="status">Status</label>
+                    <select id="status" name="status" class="input">
+                        @foreach (var s in Enum.GetNames<SellRequestStatus>())
+                        {
+                            <option value="@s" selected="@(Model.Status == s)">@s</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="offeredPrice">Our offer (@Store.Value.Currency)</label>
+                    <input id="offeredPrice" name="offeredPrice" type="number" step="0.01" min="0.01" class="input" value="@Model.OfferedPrice" />
+                </div>
+                <div class="field">
+                    <label for="adminNote">Message to the customer</label>
+                    <textarea id="adminNote" name="adminNote" class="input" rows="4" maxlength="1000">@Model.AdminNote</textarea>
+                </div>
+                <label class="switch-row"><input type="checkbox" name="emailCustomer" value="true" checked /> Email this to the customer</label>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>

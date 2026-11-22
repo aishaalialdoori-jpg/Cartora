@@ -1,5 +1,6 @@
 ﻿using Cartora.Data;
 using Cartora.Models;
+using Cartora.Services;
 using Cartora.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -16,11 +17,13 @@ namespace Cartora.Controllers
 
         private readonly CartoraDbContext _db;
         private readonly UserManager<ApplicationUser> _users;
+        private readonly EmailService _email;
 
-        public AdminCustomersController(CartoraDbContext db, UserManager<ApplicationUser> users)
+        public AdminCustomersController(CartoraDbContext db, UserManager<ApplicationUser> users, EmailService email)
         {
             _db = db;
             _users = users;
+            _email = email;
         }
 
         // ---------------------------------------------------------------
@@ -101,8 +104,66 @@ namespace Cartora.Controllers
                 User = user,
                 Orders = orders,
                 Spent = orders.Where(o => o.Status != OrderStatus.Cancelled).Sum(o => o.Total),
-                Locked = user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow
+                Locked = user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow,
+                Approved = (user.AccountType == "BusinessBuyer" || user.AccountType == "Seller")
+                           && await _users.IsInRoleAsync(user, user.AccountType)
             });
+        }
+
+        // ---------------------------------------------------------------
+        // APPROVE / REJECT a business buyer or seller
+        // ---------------------------------------------------------------
+        [HttpPost("Approve/{id}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Approve(string id)
+        {
+            var user = await _users.FindByIdAsync(id);
+            if (user == null || (user.AccountType != "BusinessBuyer" && user.AccountType != "Seller"))
+                return NotFound();
+
+            if (!await _users.IsInRoleAsync(user, user.AccountType))
+                await _users.AddToRoleAsync(user, user.AccountType);
+
+            // Makes the person's open session pick up the new role within a minute (no logout needed)
+            await _users.UpdateSecurityStampAsync(user);
+
+            _email.QueueMessage(user.Email ?? string.Empty, user.FullName,
+                user.AccountType == "Seller" ? "Your seller account is approved" : "Your business account is approved",
+                user.AccountType == "Seller" ? "Your seller account is approved" : "Your business account is approved",
+                user.AccountType == "Seller"
+                    ? "Log in and open My products (top right) to add your first product.\nEach product is checked by our team before it appears in the shop."
+                    : "Log in to see wholesale prices on products that have them.");
+
+            TempData["Flash"] = user.AccountType == "Seller"
+                ? $"{user.FullName} is approved as a seller. They can now list products."
+                : $"{user.FullName} is approved as a business buyer. They now see wholesale prices.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost("Reject/{id}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Reject(string id)
+        {
+            var user = await _users.FindByIdAsync(id);
+            if (user == null || (user.AccountType != "BusinessBuyer" && user.AccountType != "Seller"))
+                return NotFound();
+
+            if (await _users.IsInRoleAsync(user, user.AccountType))
+                await _users.RemoveFromRoleAsync(user, user.AccountType);
+
+            // Their products stay in the database but are hidden from the shop
+            if (user.AccountType == "Seller")
+            {
+                var sellerId = user.Id;
+                await _db.Products.Where(p => p.SellerId == sellerId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsApproved, false));
+            }
+
+            user.AccountType = "Customer";
+            await _users.UpdateAsync(user);
+
+            TempData["Flash"] = $"{user.FullName} was set back to a normal customer account.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         // ---------------------------------------------------------------

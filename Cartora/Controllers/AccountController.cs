@@ -1,9 +1,11 @@
-﻿using Cartora.Models;
+﻿using Cartora.Data;
+using Cartora.Models;
 using Cartora.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 namespace Cartora.Controllers
 {
@@ -11,11 +13,13 @@ namespace Cartora.Controllers
     {
         private readonly UserManager<ApplicationUser> _users;
         private readonly SignInManager<ApplicationUser> _signIn;
+        private readonly CartoraDbContext _db;
 
-        public AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn)
+        public AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn, CartoraDbContext db)
         {
             _users = users;
             _signIn = signIn;
+            _db = db;
         }
 
         // ---------------------------------------------------------------
@@ -35,6 +39,10 @@ namespace Cartora.Controllers
         [EnableRateLimiting("auth")]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
+            var accountType = model.AccountType is "BusinessBuyer" or "Seller" ? model.AccountType : "Customer";
+            if (accountType != "Customer" && string.IsNullOrWhiteSpace(model.BusinessName))
+                ModelState.AddModelError(nameof(model.BusinessName), "Please enter your business name.");
+
             if (!ModelState.IsValid) return View(model);
 
             var email = model.Email.Trim();
@@ -51,7 +59,11 @@ namespace Cartora.Controllers
                 Email = email,
                 FullName = model.FullName.Trim(),
                 PhoneNumber = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim(),
-                AccountType = "Customer"
+                // BusinessBuyer or Seller is only a request: the store approves it in the admin area
+                AccountType = accountType,
+                BusinessName = accountType == "Customer" ? null : model.BusinessName?.Trim(),
+                TaxRegistrationNumber = accountType == "Customer" || string.IsNullOrWhiteSpace(model.TaxRegistrationNumber)
+                    ? null : model.TaxRegistrationNumber.Trim()
             };
 
             var result = await _users.CreateAsync(user, model.Password);
@@ -64,6 +76,9 @@ namespace Cartora.Controllers
 
             await _users.AddToRoleAsync(user, "Customer");
             await _signIn.SignInAsync(user, isPersistent: false);
+
+            if (accountType != "Customer")
+                TempData["Saved"] = "Your account was created. We will review your business details and email you when it is approved. Until then you can shop as a normal customer.";
 
             return RedirectToLocal(model.ReturnUrl);
         }
@@ -135,7 +150,19 @@ namespace Cartora.Controllers
             var user = await _users.GetUserAsync(User);
             if (user == null) return RedirectToAction(nameof(Login));
 
-            return View(ToProfile(user));
+            var profile = ToProfile(user);
+            profile.SellRequests = await MySellRequestsAsync(user.Id);
+            return View(profile);
+        }
+
+        // Only requests sent while logged in to THIS account (never matched by email, so nobody can read
+        // someone else's request by registering with their email address)
+        private async Task<List<SellRequest>> MySellRequestsAsync(string userId)
+        {
+            return await _db.SellRequests.AsNoTracking()
+                .Where(r => r.ApplicationUserId == userId)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
         }
 
         [Authorize]
@@ -152,6 +179,7 @@ namespace Cartora.Controllers
                 model.Email = user.Email ?? string.Empty;
                 model.AccountType = user.AccountType;
                 model.MemberSince = user.CreatedAt;
+                model.SellRequests = await MySellRequestsAsync(user.Id);
                 return View(model);
             }
 

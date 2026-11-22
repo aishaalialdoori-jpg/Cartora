@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    <link rel="stylesheet" href="~/css/palette.css" asp-append-version="true" />
 </head>
 <body class="admin-body">
     <div class="admin-shell">
@@ -28,16 +29,18 @@
             </a>
 
             <nav class="admin-nav">
-                <a class="@On("Admin")" href="/Admin"><span aria-hidden="true">&#128202;</span> Dashboard</a>
-                <a class="@On("AdminOrders")" href="/Admin/Orders"><span aria-hidden="true">&#128230;</span> Orders</a>
-                <a class="@On("AdminProducts")" href="/Admin/Products"><span aria-hidden="true">&#128717;</span> Products</a>
-                <a class="@On("AdminCategories")" href="/Admin/Categories"><span aria-hidden="true">&#128193;</span> Categories</a>
-                <a class="@On("AdminDiscounts")" href="/Admin/Discounts"><span aria-hidden="true">&#127991;</span> Discount codes</a>
-                <a class="@On("AdminCustomers")" href="/Admin/Customers"><span aria-hidden="true">&#128101;</span> Customers</a>
+                <a class="@On("Admin")" href="/Admin">Dashboard</a>
+                <a class="@On("AdminOrders")" href="/Admin/Orders">Orders</a>
+                <a class="@On("AdminProducts")" href="/Admin/Products">Products</a>
+                <a class="@On("AdminCategories")" href="/Admin/Categories">Categories</a>
+                <a class="@On("AdminDiscounts")" href="/Admin/Discounts">Discount codes</a>
+                <a class="@On("AdminCustomers")" href="/Admin/Customers">Customers</a>
+                <a class="@On("AdminSellRequests")" href="/Admin/SellRequests">Sell to us requests</a>
+                <a class="@On("AdminSettings")" href="/Admin/Settings">Store information</a>
             </nav>
 
             <div class="side-foot">
-                <a href="/" target="_blank" rel="noopener">View store &rarr;</a>
+                <a href="/" target="_blank" rel="noopener">View store</a>
                 <form asp-controller="Account" asp-action="Logout" method="post">
                     <button type="submit" class="side-logout">Log out</button>
                 </form>
@@ -46,7 +49,7 @@
 
         <div class="admin-main">
             <header class="admin-top">
-                <button type="button" class="menu-btn" id="sideToggle" aria-label="Open menu" aria-controls="adminSide">&#9776;</button>
+                <button type="button" class="menu-btn" id="sideToggle" aria-label="Open menu" aria-controls="adminSide">Menu</button>
                 <h1 class="admin-title">@ViewData["Title"]</h1>
                 <span class="admin-user">@(string.IsNullOrEmpty(fullName) ? "Admin" : fullName)</span>
             </header>

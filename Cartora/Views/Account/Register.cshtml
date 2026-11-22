@@ -9,12 +9,35 @@
 
 <div class="container auth-wrap">
     <div class="auth-card">
-        <h1>Create your account</h1>
+        <h1>Create an account</h1>
         <p class="auth-sub">Check out faster and keep track of your orders.</p>
 
         <form asp-action="Register" method="post">
             <div asp-validation-summary="ModelOnly" class="form-errors"></div>
             <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="field">
+                <label asp-for="AccountType"></label>
+                <select asp-for="AccountType" class="input" id="AccountType">
+                    <option value="Customer" selected="@(Model.AccountType == "Customer")">Personal shopping</option>
+                    <option value="BusinessBuyer" selected="@(Model.AccountType == "BusinessBuyer")">Business buyer (wholesale prices)</option>
+                    <option value="Seller" selected="@(Model.AccountType == "Seller")">Seller (list your own products)</option>
+                </select>
+                <span class="field-hint">Business buyer and seller accounts are checked by our team before they are switched on.</span>
+            </div>
+
+            <div id="businessFields" hidden>
+                <div class="field">
+                    <label asp-for="BusinessName"></label>
+                    <input asp-for="BusinessName" class="input" autocomplete="organization" />
+                    <span asp-validation-for="BusinessName" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="TaxRegistrationNumber"></label>
+                    <input asp-for="TaxRegistrationNumber" class="input" />
+                    <span asp-validation-for="TaxRegistrationNumber" class="field-error"></span>
+                </div>
+            </div>
 
             <div class="field">
                 <label asp-for="FullName"></label>
@@ -49,6 +72,17 @@
 
             <button type="submit" class="btn btn-primary">Create account</button>
         </form>
+
+        <script>
+            (function () {
+                var type = document.getElementById('AccountType');
+                var box = document.getElementById('businessFields');
+                if (!type || !box) return;
+                function update() { box.hidden = type.value === 'Customer'; }
+                type.addEventListener('change', update);
+                update();
+            })();
+        </script>
 
         <p class="auth-foot">Already have an account? <a href="/Account/Login">Log in</a></p>
     </div>

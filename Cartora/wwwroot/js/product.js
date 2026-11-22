@@ -1,4 +1,4 @@
-﻿(function () {
+﻿(function() {
     // ------------------------------------------------------------
     // GALLERY
     // ------------------------------------------------------------
@@ -13,7 +13,7 @@
     var lbImage = document.getElementById('lbImage');
 
     var sources = thumbs.length
-        ? thumbs.map(function (t) { return { src: t.dataset.src, alt: t.dataset.alt }; })
+        ? thumbs.map(function(t) { return { src: t.dataset.src, alt: t.dataset.alt }; })
         : [{ src: mainImg.getAttribute('src'), alt: mainImg.alt }];
 
     var current = 0;
@@ -23,7 +23,7 @@
         current = (index + sources.length) % sources.length;
         mainImg.src = sources[current].src;
         mainImg.alt = sources[current].alt;
-        thumbs.forEach(function (t, i) { t.classList.toggle('active', i === current); });
+        thumbs.forEach(function(t, i) { t.classList.toggle('active', i === current); });
         if (counter) counter.textContent = (current + 1) + ' / ' + sources.length;
         if (thumbs[current]) {
             thumbs[current].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
@@ -34,30 +34,30 @@
     }
 
     // thumbnails
-    thumbs.forEach(function (t, i) {
-        t.addEventListener('click', function () { show(i); });
+    thumbs.forEach(function(t, i) {
+        t.addEventListener('click', function() { show(i); });
     });
 
     // arrows
     var prev = document.getElementById('gPrev');
     var next = document.getElementById('gNext');
-    if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); show(current - 1); });
-    if (next) next.addEventListener('click', function (e) { e.stopPropagation(); show(current + 1); });
+    if (prev) prev.addEventListener('click', function(e) { e.stopPropagation(); show(current - 1); });
+    if (next) next.addEventListener('click', function(e) { e.stopPropagation(); show(current + 1); });
 
     // keyboard (click the gallery or press Tab to focus it first)
-    gallery.addEventListener('keydown', function (e) {
+    gallery.addEventListener('keydown', function(e) {
         if (e.key === 'ArrowLeft') { show(current - 1); }
         if (e.key === 'ArrowRight') { show(current + 1); }
     });
 
     // swipe on phones
     var startX = 0, startY = 0;
-    mainBox.addEventListener('touchstart', function (e) {
+    mainBox.addEventListener('touchstart', function(e) {
         startX = e.changedTouches[0].clientX;
         startY = e.changedTouches[0].clientY;
         swiped = false;
     }, { passive: true });
-    mainBox.addEventListener('touchend', function (e) {
+    mainBox.addEventListener('touchend', function(e) {
         var dx = e.changedTouches[0].clientX - startX;
         var dy = e.changedTouches[0].clientY - startY;
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
@@ -68,14 +68,14 @@
 
     // hover zoom (laptops with a mouse only)
     if (window.matchMedia('(hover: hover)').matches) {
-        mainBox.addEventListener('mousemove', function (e) {
+        mainBox.addEventListener('mousemove', function(e) {
             var r = mainBox.getBoundingClientRect();
             var x = ((e.clientX - r.left) / r.width) * 100;
             var y = ((e.clientY - r.top) / r.height) * 100;
             mainImg.style.transformOrigin = x + '% ' + y + '%';
             mainBox.classList.add('zoom');
         });
-        mainBox.addEventListener('mouseleave', function () {
+        mainBox.addEventListener('mouseleave', function() {
             mainBox.classList.remove('zoom');
             mainImg.style.transformOrigin = 'center';
         });
@@ -94,20 +94,20 @@
         document.body.style.overflow = '';
     }
 
-    mainImg.addEventListener('click', function () {
+    mainImg.addEventListener('click', function() {
         if (swiped) { swiped = false; return; }   // a swipe is not a click
         openViewer();
     });
     document.getElementById('lbClose').addEventListener('click', closeViewer);
-    lightbox.addEventListener('click', function (e) {
+    lightbox.addEventListener('click', function(e) {
         if (e.target === lightbox) closeViewer();
     });
     var lbPrev = document.getElementById('lbPrev');
     var lbNext = document.getElementById('lbNext');
-    if (lbPrev) lbPrev.addEventListener('click', function () { show(current - 1); });
-    if (lbNext) lbNext.addEventListener('click', function () { show(current + 1); });
+    if (lbPrev) lbPrev.addEventListener('click', function() { show(current - 1); });
+    if (lbNext) lbNext.addEventListener('click', function() { show(current + 1); });
 
-    document.addEventListener('keydown', function (e) {
+    document.addEventListener('keydown', function(e) {
         if (lightbox.hidden) return;
         if (e.key === 'Escape') closeViewer();
         if (e.key === 'ArrowLeft') show(current - 1);
@@ -128,17 +128,47 @@
             return v;
         }
 
-        document.getElementById('qtyMinus').addEventListener('click', function () {
+        document.getElementById('qtyMinus').addEventListener('click', function() {
             qty.value = clamp(parseInt(qty.value, 10) - 1);
         });
-        document.getElementById('qtyPlus').addEventListener('click', function () {
+        document.getElementById('qtyPlus').addEventListener('click', function() {
             qty.value = clamp(parseInt(qty.value, 10) + 1);
         });
-        qty.addEventListener('change', function () { qty.value = clamp(qty.value); });
+        qty.addEventListener('change', function() { qty.value = clamp(qty.value); });
     }
 
-    // Part 7 will call this to know how many the shopper chose
-    window.getSelectedQuantity = function () {
+    // The cart script asks for the quantity and size the shopper chose
+    window.getSelectedQuantity = function() {
         return qty ? parseInt(qty.value, 10) || 1 : 1;
     };
-    })();
+
+    // ------------------------------------------------------------
+    // SIZE PICKER
+    // ------------------------------------------------------------
+    var sizeBtns = Array.prototype.slice.call(document.querySelectorAll('.size-btn:not([disabled])'));
+    var chosenSize = null;
+    var sizeMsg = document.getElementById('sizeMsg');
+
+    sizeBtns.forEach(function(b) {
+        b.addEventListener('click', function() {
+            sizeBtns.forEach(function(o) {
+                o.classList.remove('active');
+                o.setAttribute('aria-pressed', 'false');
+            });
+            b.classList.add('active');
+            b.setAttribute('aria-pressed', 'true');
+            chosenSize = { name: b.dataset.size, stock: parseInt(b.dataset.stock, 10) || 0 };
+
+            if (qty) {
+                qty.max = String(Math.min(chosenSize.stock, 99));
+                max = parseInt(qty.max, 10) || 1;
+                qty.value = Math.min(parseInt(qty.value, 10) || 1, max);
+            }
+            if (sizeMsg) {
+                sizeMsg.textContent = chosenSize.stock <= 5 ? 'Only ' + chosenSize.stock + ' left in size ' + chosenSize.name : '';
+            }
+        });
+    });
+
+    window.getSelectedSize = function() { return chosenSize; };
+})();

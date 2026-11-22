@@ -17,14 +17,16 @@ namespace Cartora.Controllers
 
         private readonly CartoraDbContext _db;
         private readonly EmailService _email;
+        private readonly CheckoutService _checkout;
         private readonly IConfiguration _config;
         private readonly ILogger<AdminOrdersController> _log;
 
-        public AdminOrdersController(CartoraDbContext db, EmailService email,
+        public AdminOrdersController(CartoraDbContext db, EmailService email, CheckoutService checkout,
                                      IConfiguration config, ILogger<AdminOrdersController> log)
         {
             _db = db;
             _email = email;
+            _checkout = checkout;
             _config = config;
             _log = log;
         }
@@ -237,22 +239,7 @@ namespace Cartora.Controllers
             await using var tx = await _db.Database.BeginTransactionAsync();
             try
             {
-                foreach (var item in order.Items)
-                {
-                    var productId = item.ProductId;
-                    var qty = item.Quantity;
-                    await _db.Products
-                        .Where(p => p.Id == productId)
-                        .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity + qty));
-                }
-
-                if (!string.IsNullOrEmpty(order.DiscountCodeUsed))
-                {
-                    var codeText = order.DiscountCodeUsed;
-                    await _db.DiscountCodes
-                        .Where(d => d.Code == codeText && d.TimesUsed > 0)
-                        .ExecuteUpdateAsync(s => s.SetProperty(d => d.TimesUsed, d => d.TimesUsed - 1));
-                }
+                await _checkout.ReleaseOrderAsync(order);
 
                 order.Status = OrderStatus.Cancelled;
                 if (unpaidCard) order.PaymentStatus = PaymentStatus.Failed;

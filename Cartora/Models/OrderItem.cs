@@ -22,6 +22,14 @@ namespace Cartora.Models
         [MaxLength(300)]
         public string? ImagePath { get; set; }
 
+        // The size the customer chose (null for products without sizes)
+        [MaxLength(20)]
+        public string? Size { get; set; }
+
+        // Material at the time of purchase
+        [MaxLength(100)]
+        public string? Material { get; set; }
+
         [Column(TypeName = "decimal(18,2)")]
         public decimal UnitPrice { get; set; }
 

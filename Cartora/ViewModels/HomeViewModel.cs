@@ -10,12 +10,18 @@ namespace Cartora.ViewModels
         public string? ImagePath { get; set; }
     }
 
+    public class BrandTile
+    {
+        public string Name { get; set; } = string.Empty;
+        public int Count { get; set; }
+    }
+
     public class HomeViewModel
     {
         public List<CategoryTile> Categories { get; set; } = new();
         public List<Product> Featured { get; set; } = new();
         public List<Product> NewArrivals { get; set; } = new();
         public List<Product> OnSale { get; set; } = new();
-        public List<string> Brands { get; set; } = new();
+        public List<BrandTile> Brands { get; set; } = new();
     }
 }

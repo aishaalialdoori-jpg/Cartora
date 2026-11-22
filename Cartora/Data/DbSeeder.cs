@@ -23,12 +23,15 @@ namespace Cartora.Data
             await db.Database.MigrateAsync();
 
             await SeedRolesAndAdminAsync(roleManager, userManager, config);
+            await MoveWelcomeCodesToFirstOrderRuleAsync(db);
 
             // Sample shop data is for development. On the live site set Seed:SampleData to false.
             if (config.GetValue<bool?>("Seed:SampleData") ?? true)
+                await EnsureWelcomeCodeAsync(db);   // a welcome code is always there (see the method for the rules)
             {
                 await SeedCategoriesAndProductsAsync(db);
                 await SeedDiscountCodesAsync(db);
+                await UpgradeSampleDataAsync(db);   // Kids Fashion, materials and sizes (safe to run every start)
             }
 
             await SyncProductImagesAsync(db, env);
@@ -85,6 +88,7 @@ namespace Cartora.Data
 
         // ---------------------------------------------------------------
         // Categories + products (only runs when there are no categories yet)
+        // Prices are in AED.
         // ---------------------------------------------------------------
         private static async Task SeedCategoriesAndProductsAsync(CartoraDbContext db)
         {
@@ -167,19 +171,207 @@ namespace Cartora.Data
                     Description = "10% off your first order",
                     DiscountType = DiscountType.Percentage,
                     Value = 10m,
-                    IsWelcomeCode = true,
+                    FirstOrderOnly = true,
+                    MaxUsesPerCustomer = 1,
                     IsActive = true
                 },
                 new DiscountCode
                 {
                     Code = "SAVE20",
-                    Description = "20 off orders over 150",
+                    Description = "AED 20 off orders over AED 150",
                     DiscountType = DiscountType.FixedAmount,
                     Value = 20m,
                     MinimumOrderAmount = 150m,
                     IsActive = true
                 });
 
+            await db.SaveChangesAsync();
+        }
+
+        // ---------------------------------------------------------------
+        // Upgrade for databases that already exist:
+        //  - adds the Kids' Fashion category and three products
+        //  - fills in the material and the sizes of the sample products
+        //  - marks WELCOME10 as a first-order code and fixes the SAVE20 text
+        // Every step checks first, so running it again changes nothing.
+        // Products that already have sizes or a material are left alone.
+        // ---------------------------------------------------------------
+        private static readonly Dictionary<string, string> SampleMaterials = new()
+        {
+            ["WF-001"] = "100% cotton",
+            ["WF-002"] = "Cotton denim",
+            ["WF-003"] = "Genuine leather",
+            ["MF-001"] = "100% cotton",
+            ["MF-002"] = "Mesh and rubber",
+            ["MF-003"] = "Stainless steel",
+            ["EL-001"] = "Plastic and memory foam",
+            ["EL-002"] = "Silicone and aluminium",
+            ["EL-003"] = "ABS plastic and fabric",
+            ["HL-001"] = "Glazed ceramic",
+            ["HL-002"] = "Soy wax with cotton wick",
+            ["HL-003"] = "Chunky acrylic knit",
+            ["KF-001"] = "100% cotton",
+            ["KF-002"] = "Cotton denim",
+            ["KF-003"] = "Recycled polyester"
+        };
+
+        private static readonly HashSet<string> WholesaleSkus = new() { "WF-001", "MF-001", "KF-001", "HL-001", "HL-002" };
+
+        private static readonly string[] KidsSizes = { "2-3Y", "4-5Y", "6-7Y", "8-9Y" };
+
+        private static readonly Dictionary<string, string[]> SampleSizes = new()
+        {
+            ["WF-001"] = new[] { "XS", "S", "M", "L", "XL" },
+            ["WF-002"] = new[] { "XS", "S", "M", "L", "XL" },
+            ["MF-001"] = new[] { "S", "M", "L", "XL", "XXL" },
+            ["MF-002"] = new[] { "40", "41", "42", "43", "44", "45" },
+            ["KF-001"] = KidsSizes,
+            ["KF-002"] = KidsSizes,
+            ["KF-003"] = KidsSizes
+        };
+
+        private static async Task UpgradeSampleDataAsync(CartoraDbContext db)
+        {
+            // --- Kids' Fashion category (and make room in the menu order) ---
+            var kids = await db.Categories.FirstOrDefaultAsync(c => c.Slug == "kids-fashion");
+            if (kids == null)
+            {
+                var electronics = await db.Categories.FirstOrDefaultAsync(c => c.Slug == "electronics");
+                var home = await db.Categories.FirstOrDefaultAsync(c => c.Slug == "home-living");
+                if (electronics != null) electronics.DisplayOrder = 4;
+                if (home != null) home.DisplayOrder = 5;
+
+                kids = new Category { Name = "Kids' Fashion", Slug = "kids-fashion", DisplayOrder = 3 };
+                db.Categories.Add(kids);
+                await db.SaveChangesAsync();
+            }
+
+            // --- Kids' products ---
+            var kidsProducts = new List<Product>
+            {
+                new() { Name = "Kids Cotton T-Shirt", Slug = "kids-cotton-t-shirt", Sku = "KF-001", Brand = "Cartora Studio",
+                        Description = "A soft everyday t-shirt in breathable cotton, made for school and play.",
+                        Price = 35m, StockQuantity = 40, HasSizes = true, CategoryId = kids.Id },
+                new() { Name = "Kids Denim Overalls", Slug = "kids-denim-overalls", Sku = "KF-002", Brand = "Blue Harbor",
+                        Description = "Durable denim overalls with adjustable straps and roomy pockets.",
+                        Price = 59m, OldPrice = 79m, StockQuantity = 28, HasSizes = true, IsFeatured = true, CategoryId = kids.Id },
+                new() { Name = "Kids Padded Jacket", Slug = "kids-padded-jacket", Sku = "KF-003", Brand = "Northline",
+                        Description = "A lightweight padded jacket with a zip front and a water-resistant finish.",
+                        Price = 89m, StockQuantity = 20, HasSizes = true, CategoryId = kids.Id }
+            };
+
+            foreach (var p in kidsProducts)
+            {
+                if (!await db.Products.AnyAsync(x => x.Sku == p.Sku || x.Slug == p.Slug))
+                    db.Products.Add(p);
+            }
+            await db.SaveChangesAsync();
+
+            // --- Materials and sizes ---
+            var products = await db.Products.Include(p => p.Sizes).ToListAsync();
+            foreach (var product in products)
+            {
+                if (product.Sku == null) continue;
+
+                if (string.IsNullOrWhiteSpace(product.Material) && SampleMaterials.TryGetValue(product.Sku, out var material))
+                    product.Material = material;
+
+                if (product.Sizes.Count == 0 && SampleSizes.TryGetValue(product.Sku, out var sizes))
+                {
+                    // Share the existing stock between the sizes
+                    int each = product.StockQuantity / sizes.Length;
+                    int extra = product.StockQuantity - each * sizes.Length;
+                    for (int i = 0; i < sizes.Length; i++)
+                    {
+                        product.Sizes.Add(new ProductSize
+                        {
+                            Name = sizes[i],
+                            StockQuantity = each + (i == 0 ? extra : 0),
+                            IsAvailable = true,
+                            SortOrder = i
+                        });
+                    }
+                }
+
+                // The flag on the product must match the sizes it has
+                product.HasSizes = product.Sizes.Count > 0;
+                if (product.HasSizes)
+                    product.StockQuantity = product.Sizes.Where(s => s.IsAvailable).Sum(s => s.StockQuantity);
+
+                // Sample wholesale prices (for business buyers): 20% below the normal price
+                if (product.WholesalePrice == null && WholesaleSkus.Contains(product.Sku))
+                {
+                    product.WholesalePrice = Math.Round(product.Price * 0.8m, 2);
+                    product.WholesaleMinQty = 5;
+                }
+            }
+            await db.SaveChangesAsync();
+
+            // --- Discount codes ---
+            var welcome = await db.DiscountCodes.FirstOrDefaultAsync(d => d.Code == "WELCOME10");
+            if (welcome != null && !welcome.FirstOrderOnly && welcome.MaxUsesPerCustomer == null)
+            {
+                welcome.FirstOrderOnly = true;
+                welcome.MaxUsesPerCustomer = 1;
+            }
+
+            var save20 = await db.DiscountCodes.FirstOrDefaultAsync(d => d.Code == "SAVE20");
+            if (save20 != null && save20.Description == "20 off orders over 150")
+                save20.Description = "AED 20 off orders over AED 150";
+
+            await db.SaveChangesAsync();
+        }
+        // ---------------------------------------------------------------
+        // Makes sure the store always has a welcome code (WELCOME10, 10% off the first order).
+        // It only adds one when there is no first-order code at all, so a code you switched
+        // off or changed yourself is left alone.
+        // ---------------------------------------------------------------
+        private static async Task EnsureWelcomeCodeAsync(CartoraDbContext db)
+
+        {
+            if (await db.DiscountCodes.AnyAsync(d => d.FirstOrderOnly)) return;
+
+            var welcome = await db.DiscountCodes.FirstOrDefaultAsync(d => d.Code == "WELCOME10");
+            if (welcome != null)
+            {
+                welcome.FirstOrderOnly = true;
+                welcome.MaxUsesPerCustomer = 1;
+                welcome.IsPublic = true;
+                welcome.IsActive = true;
+            }
+            else
+            {
+                db.DiscountCodes.Add(new DiscountCode
+                {
+                    Code = "WELCOME10",
+                    Description = "10% off your first order",
+                    DiscountType = DiscountType.Percentage,
+                    Value = 10m,
+                    FirstOrderOnly = true,
+                    MaxUsesPerCustomer = 1,
+                    IsPublic = true,
+                    IsActive = true
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        // ---------------------------------------------------------------
+        // The old "welcome code" switch is gone. A welcome code is now simply a code
+        // that works on a customer's first order only. This turns old welcome codes
+        // into that kind of code. It runs on every start and changes nothing once done.
+        // ---------------------------------------------------------------
+        private static async Task MoveWelcomeCodesToFirstOrderRuleAsync(CartoraDbContext db)
+        {
+            var old = await db.DiscountCodes.Where(d => d.IsWelcomeCode).ToListAsync();
+            if (old.Count == 0) return;
+
+            foreach (var code in old)
+            {
+                code.FirstOrderOnly = true;
+                code.MaxUsesPerCustomer ??= 1;
+                code.IsWelcomeCode = false;
+            }
             await db.SaveChangesAsync();
         }
 

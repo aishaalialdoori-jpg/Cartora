@@ -1,10 +1,12 @@
-﻿*, *::before, *::after {
+﻿*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
 body.receipt-body {
     margin: 0;
-    background: #eceef5;
+    background: #CBCDD1;
     font-family: var(--font-body);
     color: var(--ink);
     line-height: 1.5;
@@ -18,21 +20,22 @@ body.receipt-body {
     padding: 1rem;
 }
 
-    .toolbar a, .toolbar button {
+    .toolbar a,
+    .toolbar button {
         text-decoration: none;
     }
 
 .receipt {
-    background: #fff;
+    background: #FFFFFF;
     width: min(100%, 820px);
     margin: 0 auto 2rem;
     padding: 2.2rem 2.4rem;
-    border-radius: 6px;
-    box-shadow: 0 8px 30px rgba(20, 33, 61, .12);
+    border-radius: 2px;
 }
 
-/* header */
-.r-head {
+
+
+/* header */ .r-head {
     display: flex;
     justify-content: space-between;
     gap: 1.5rem;
@@ -86,14 +89,13 @@ body.receipt-body {
     display: inline-block;
     padding: .35rem 1rem;
     border: 3px solid currentColor;
-    border-radius: 8px;
+    border-radius: 2px;
     font: 700 1rem var(--font-head);
     letter-spacing: .1em;
-    transform: rotate(-4deg);
 }
 
     .stamp.ok {
-        color: #137a4a;
+        color: #736B63;
     }
 
     .stamp.due {
@@ -101,7 +103,7 @@ body.receipt-body {
     }
 
     .stamp.bad {
-        color: #b3262b;
+        color: #453F3C;
     }
 
 .r-meta {
@@ -150,8 +152,9 @@ body.receipt-body {
     white-space: pre-line;
 }
 
-/* items */
-.r-items {
+
+
+/* items */ .r-items {
     width: 100%;
     border-collapse: collapse;
     font-size: .93rem;
@@ -160,14 +163,15 @@ body.receipt-body {
     .r-items th {
         text-align: left;
         background: var(--navy);
-        color: #fff;
+        color: #FFFFFF;
         padding: .6rem .7rem;
         font-size: .78rem;
         text-transform: uppercase;
         letter-spacing: .05em;
     }
 
-        .r-items th.num, .r-items td.num {
+        .r-items th.num,
+        .r-items td.num {
             text-align: right;
             white-space: nowrap;
         }
@@ -194,7 +198,7 @@ body.receipt-body {
     }
 
     .r-totals .discount {
-        color: #137a4a;
+        color: #736B63;
         font-weight: 600;
     }
 
@@ -209,7 +213,7 @@ body.receipt-body {
 .r-due {
     margin-top: .6rem;
     padding: .6rem .8rem;
-    background: #FFF4F0;
+    background: #FFFFFF;
     border-left: 5px solid var(--coral);
     font-weight: 600;
 }
@@ -247,15 +251,16 @@ body.receipt-body {
     }
 }
 
-/* ---------- PAPER ---------- */
-@page {
+
+
+/* ---------- PAPER ---------- */ @page {
     size: A4;
     margin: 14mm;
 }
 
 @media print {
     body.receipt-body {
-        background: #fff;
+        background: #FFFFFF;
     }
 
     .no-print {
@@ -266,11 +271,13 @@ body.receipt-body {
         width: 100%;
         margin: 0;
         padding: 0;
-        box-shadow: none;
         border-radius: 0;
     }
 
-    .r-items th, .r-head, .stamp, .r-due {
+    .r-items th,
+    .r-head,
+    .stamp,
+    .r-due {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }

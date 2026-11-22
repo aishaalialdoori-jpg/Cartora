@@ -13,16 +13,15 @@ namespace Cartora.Controllers
     public class AdminProductsController : Controller
     {
         private const int PageSize = 15;
-        private const int MaxImages = 8;
         private const long UploadLimit = 40_000_000;   // 8 photos of up to 3 MB, with room to spare
 
         private readonly CartoraDbContext _db;
-        private readonly ImageStorage _images;
+        private readonly ProductEditor _editor;
 
-        public AdminProductsController(CartoraDbContext db, ImageStorage images)
+        public AdminProductsController(CartoraDbContext db, ProductEditor editor)
         {
             _db = db;
-            _images = images;
+            _editor = editor;
         }
 
         // ---------------------------------------------------------------
@@ -52,6 +51,7 @@ namespace Cartora.Controllers
                 "active" => query.Where(p => p.IsActive),
                 "hidden" => query.Where(p => !p.IsActive),
                 "low" => query.Where(p => p.StockQuantity > 0 && p.StockQuantity <= 5),
+                "pending" => query.Where(p => !p.IsApproved),
                 "out" => query.Where(p => p.StockQuantity <= 0),
                 _ => query
             };
@@ -85,14 +85,14 @@ namespace Cartora.Controllers
         [HttpGet("Create")]
         public async Task<IActionResult> Create()
         {
-            var categories = await CategoriesAsync();
+            var categories = await _editor.CategoriesAsync();
             if (categories.Count == 0)
             {
                 TempData["FlashError"] = "Create a category first, then you can add products to it.";
                 return RedirectToAction("Index", "AdminCategories");
             }
 
-            return View("Form", new ProductFormViewModel { Categories = categories });
+            return View("Form", new ProductFormViewModel { Categories = categories, Sizes = ProductEditor.BlankSizes() });
         }
 
         [HttpPost("Create")]
@@ -101,19 +101,19 @@ namespace Cartora.Controllers
         [RequestFormLimits(MultipartBodyLengthLimit = UploadLimit)]
         public async Task<IActionResult> Create(ProductFormViewModel vm)
         {
-            var uploads = await ValidateAsync(vm, null);
+            var uploads = await _editor.ValidateAsync(ModelState, vm, null, adminFields: true);
             if (!ModelState.IsValid)
             {
-                vm.Categories = await CategoriesAsync();
+                vm.Categories = await _editor.CategoriesAsync();
                 return View("Form", vm);
             }
 
             var product = new Product { CreatedAt = DateTime.UtcNow };
-            Apply(product, vm);
-            product.Slug = await UniqueSlugAsync(string.IsNullOrWhiteSpace(vm.Slug) ? vm.Name : vm.Slug!, null);
+            _editor.Apply(product, vm, adminFields: true);
+            product.Slug = await _editor.UniqueSlugAsync(string.IsNullOrWhiteSpace(vm.Slug) ? vm.Name : vm.Slug!, null);
 
             _db.Products.Add(product);
-            await ApplyImagesAsync(product, vm, uploads);
+            await _editor.ApplyImagesAsync(product, vm, uploads);
             await _db.SaveChangesAsync();
 
             TempData["Flash"] = $"\"{product.Name}\" was created. You can drag its photos into order below.";
@@ -128,11 +128,13 @@ namespace Cartora.Controllers
         {
             var product = await _db.Products.AsNoTracking()
                 .Include(p => p.Images)
+                .Include(p => p.Sizes)
                 .FirstOrDefaultAsync(p => p.Id == id);
             if (product == null) return NotFound();
 
-            var vm = ToForm(product);
-            vm.Categories = await CategoriesAsync();
+            var vm = ProductEditor.ToForm(product);
+            if (vm.Sizes.Count == 0) vm.Sizes = ProductEditor.BlankSizes();
+            vm.Categories = await _editor.CategoriesAsync();
             return View("Form", vm);
         }
 
@@ -142,26 +144,27 @@ namespace Cartora.Controllers
         [RequestFormLimits(MultipartBodyLengthLimit = UploadLimit)]
         public async Task<IActionResult> Edit(int id, ProductFormViewModel vm)
         {
-            var product = await _db.Products.Include(p => p.Images).FirstOrDefaultAsync(p => p.Id == id);
+            var product = await _db.Products.Include(p => p.Images).Include(p => p.Sizes).FirstOrDefaultAsync(p => p.Id == id);
             if (product == null) return NotFound();
 
-            var uploads = await ValidateAsync(vm, product);
+            var uploads = await _editor.ValidateAsync(ModelState, vm, product, adminFields: true);
             if (!ModelState.IsValid)
             {
                 vm.Id = id;
-                vm.Categories = await CategoriesAsync();
-                vm.ExistingImages = ToForm(product).ExistingImages;
+                vm.Categories = await _editor.CategoriesAsync();
+                var fresh = ProductEditor.ToForm(product);
+                vm.ExistingImages = fresh.ExistingImages;
                 return View("Form", vm);
             }
 
-            Apply(product, vm);
-            product.Slug = await UniqueSlugAsync(string.IsNullOrWhiteSpace(vm.Slug) ? vm.Name : vm.Slug!, id);
+            _editor.Apply(product, vm, adminFields: true);
+            product.Slug = await _editor.UniqueSlugAsync(string.IsNullOrWhiteSpace(vm.Slug) ? vm.Name : vm.Slug!, id);
 
-            var filesToDelete = await ApplyImagesAsync(product, vm, uploads);
+            var filesToDelete = await _editor.ApplyImagesAsync(product, vm, uploads);
             await _db.SaveChangesAsync();
 
             // Only now (the database is saved) is it safe to remove the old files
-            foreach (var path in filesToDelete) _images.Delete(path);
+            foreach (var path in filesToDelete) _editor.DeleteFile(path);
 
             TempData["Flash"] = $"\"{product.Name}\" was saved.";
             return RedirectToAction(nameof(Edit), new { id });
@@ -187,6 +190,23 @@ namespace Cartora.Controllers
         }
 
         // ---------------------------------------------------------------
+        // APPROVE a seller's product (it then appears in the shop)
+        // ---------------------------------------------------------------
+        [HttpPost("Approve/{id:int}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Approve(int id)
+        {
+            var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == id);
+            if (product == null) return NotFound();
+
+            product.IsApproved = true;
+            await _db.SaveChangesAsync();
+
+            TempData["Flash"] = $"\"{product.Name}\" is approved and now shown in the store.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // ---------------------------------------------------------------
         // DELETE
         // ---------------------------------------------------------------
         [HttpPost("Delete/{id:int}")]
@@ -208,147 +228,10 @@ namespace Cartora.Controllers
             var paths = product.Images.Select(i => i.ImagePath).ToList();
             _db.Products.Remove(product);
             await _db.SaveChangesAsync();
-            foreach (var path in paths) _images.Delete(path);
+            foreach (var path in paths) _editor.DeleteFile(path);
 
             TempData["Flash"] = $"\"{product.Name}\" was deleted.";
             return RedirectToAction(nameof(Index));
-        }
-
-        // ===============================================================
-        // helpers
-        // ===============================================================
-        private Task<List<Category>> CategoriesAsync() =>
-            _db.Categories.AsNoTracking().OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name).ToListAsync();
-
-        private static void Apply(Product product, ProductFormViewModel vm)
-        {
-            product.Name = vm.Name.Trim();
-            product.Description = string.IsNullOrWhiteSpace(vm.Description) ? null : vm.Description.Trim();
-            product.Sku = string.IsNullOrWhiteSpace(vm.Sku) ? null : vm.Sku.Trim();
-            product.Brand = string.IsNullOrWhiteSpace(vm.Brand) ? null : vm.Brand.Trim();
-            product.Price = vm.Price;
-            product.OldPrice = vm.OldPrice;
-            product.StockQuantity = vm.StockQuantity;
-            product.IsActive = vm.IsActive;
-            product.IsFeatured = vm.IsFeatured;
-            product.CategoryId = vm.CategoryId;
-        }
-
-        private static ProductFormViewModel ToForm(Product p) => new()
-        {
-            Id = p.Id,
-            Name = p.Name,
-            Slug = p.Slug,
-            Description = p.Description,
-            Sku = p.Sku,
-            Brand = p.Brand,
-            Price = p.Price,
-            OldPrice = p.OldPrice,
-            StockQuantity = p.StockQuantity,
-            IsActive = p.IsActive,
-            IsFeatured = p.IsFeatured,
-            CategoryId = p.CategoryId,
-            ExistingImages = p.Images.OrderBy(i => i.SortOrder)
-                .Select(i => new ExistingImage { Id = i.Id, Path = i.ImagePath, Alt = i.AltText }).ToList()
-        };
-
-        // Checks the form. Returns the new photos that passed (file + the real type found inside).
-        private async Task<List<(IFormFile File, string Ext)>> ValidateAsync(ProductFormViewModel vm, Product? existing)
-        {
-            if (vm.OldPrice.HasValue && vm.OldPrice.Value <= vm.Price)
-                ModelState.AddModelError(nameof(vm.OldPrice), "The old price must be higher than the price, or leave it empty.");
-
-            if (!await _db.Categories.AnyAsync(c => c.Id == vm.CategoryId))
-                ModelState.AddModelError(nameof(vm.CategoryId), "Please choose a category.");
-
-            var good = new List<(IFormFile File, string Ext)>();
-            var files = (vm.NewImages ?? new List<IFormFile>()).Where(f => f != null && f.Length > 0).ToList();
-
-            var keeping = existing == null
-                ? 0
-                : existing.Images.Count(i => !vm.DeleteImageIds.Contains(i.Id) && i.ImagePath != DbSeeder.PlaceholderImage);
-
-            if (keeping + files.Count > MaxImages)
-            {
-                ModelState.AddModelError(nameof(vm.NewImages), $"A product can have up to {MaxImages} photos (you would have {keeping + files.Count}).");
-            }
-            else
-            {
-                foreach (var file in files)
-                {
-                    var (ext, error) = await _images.InspectAsync(file);
-                    if (error != null) ModelState.AddModelError(nameof(vm.NewImages), error);
-                    else good.Add((file, ext!));
-                }
-            }
-            return good;
-        }
-
-        // Deletes ticked photos, applies the drag order, adds new photos.
-        // Returns the file paths to remove from disk AFTER the database is saved.
-        private async Task<List<string>> ApplyImagesAsync(Product product, ProductFormViewModel vm,
-                                                          List<(IFormFile File, string Ext)> uploads)
-        {
-            var filesToDelete = new List<string>();
-
-            // 1. photos the admin ticked "Delete" on
-            foreach (var img in product.Images.Where(i => vm.DeleteImageIds.Contains(i.Id)).ToList())
-            {
-                product.Images.Remove(img);
-                _db.ProductImages.Remove(img);
-                filesToDelete.Add(img.ImagePath);
-            }
-
-            // 2. the order the admin arranged (anything missing from the list goes last)
-            var ordered = new List<ProductImage>();
-            foreach (var id in vm.ImageIds)
-            {
-                var img = product.Images.FirstOrDefault(i => i.Id == id);
-                if (img != null && !ordered.Contains(img)) ordered.Add(img);
-            }
-            foreach (var img in product.Images.OrderBy(i => i.SortOrder))
-                if (!ordered.Contains(img)) ordered.Add(img);
-
-            // 3. new photos go at the end
-            var n = ordered.Count;
-            foreach (var (file, ext) in uploads)
-            {
-                var path = await _images.SaveAsync(file, ext, "products", product.Slug);
-                var img = new ProductImage { ImagePath = path, AltText = $"{product.Name}, photo {++n}" };
-                product.Images.Add(img);
-                ordered.Add(img);
-            }
-
-            // 4. once there is a real photo, the "photo coming soon" placeholder goes away
-            if (ordered.Any(i => i.ImagePath != DbSeeder.PlaceholderImage))
-            {
-                foreach (var ph in ordered.Where(i => i.ImagePath == DbSeeder.PlaceholderImage).ToList())
-                {
-                    ordered.Remove(ph);
-                    product.Images.Remove(ph);
-                    if (ph.Id != 0) _db.ProductImages.Remove(ph);
-                }
-            }
-
-            // 5. final numbering: the first photo is the main one
-            for (var i = 0; i < ordered.Count; i++)
-            {
-                ordered[i].SortOrder = i;
-                ordered[i].IsPrimary = i == 0;
-            }
-
-            return filesToDelete;
-        }
-
-        // Makes sure two products never share a web address
-        private async Task<string> UniqueSlugAsync(string wanted, int? ignoreId)
-        {
-            var baseSlug = Slug.Make(wanted);
-            var candidate = baseSlug;
-            var n = 2;
-            while (await _db.Products.AnyAsync(p => p.Slug == candidate && p.Id != ignoreId))
-                candidate = $"{baseSlug}-{n++}";
-            return candidate;
         }
     }
 }

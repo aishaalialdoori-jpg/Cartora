@@ -1,28 +1,15 @@
 ﻿/* ---------- header badge ---------- */
+
 .cart-count[data-empty="true"] {
     display: none;
 }
 
 .cart-count.bump {
-    animation: bump .4s ease;
 }
 
-@keyframes bump {
-    0% {
-        transform: scale(1);
-    }
 
-    40% {
-        transform: scale(1.5);
-    }
 
-    100% {
-        transform: scale(1);
-    }
-}
-
-/* ---------- toasts ---------- */
-#toasts {
+/* ---------- toasts ---------- */ #toasts {
     position: fixed;
     right: 1rem;
     bottom: 1rem;
@@ -50,9 +37,7 @@
     background: var(--navy);
     color: var(--white);
     padding: .8rem 1.1rem;
-    border-radius: 14px;
-    box-shadow: var(--shadow-lg);
-    animation: toast-in .25s ease;
+    border-radius: 2px;
 }
 
     .toast a {
@@ -64,28 +49,16 @@
     .toast.out {
         opacity: 0;
         transform: translateY(8px);
-        transition: opacity .3s ease, transform .3s ease;
     }
-
-@keyframes toast-in {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
 
 .btn.added {
-    background: var(--teal) !important;
+    background: var(--line) !important;
     color: var(--navy) !important;
 }
 
-/* ---------- cart page ---------- */
-.cart-page {
+
+
+/* ---------- cart page ---------- */ .cart-page {
     padding: 1.5rem 0 3rem;
 }
 
@@ -107,11 +80,11 @@
 }
 
 .cart-notice {
-    background: #FFF8E1;
+    background: #FFFFFF;
     border-left: 6px solid var(--sun);
     color: var(--ink);
     padding: .8rem 1rem;
-    border-radius: 10px;
+    border-radius: 2px;
     margin-bottom: .8rem;
 }
 
@@ -128,8 +101,7 @@
     grid-template-columns: 88px 1fr;
     grid-template-areas: "img info" "qty total";
     background: var(--white);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-radius: 2px;
     padding: .9rem;
 }
 
@@ -144,7 +116,7 @@
     grid-area: img;
     width: 100%;
     aspect-ratio: 1;
-    border-radius: 12px;
+    border-radius: 2px;
     overflow: hidden;
     background: var(--cloud);
 }
@@ -199,11 +171,11 @@
     color: var(--danger);
     font-weight: 600;
     padding: .4rem .6rem;
-    border-radius: 8px;
+    border-radius: 2px;
 }
 
     .cl-remove:hover {
-        background: #fdecec;
+        background: #FFFFFF;
     }
 
 @media (max-width: 699px) {
@@ -233,11 +205,11 @@
     padding: 0;
 }
 
-/* order summary */
-.cart-summary {
+
+
+/* order summary */ .cart-summary {
     background: var(--white);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-radius: 2px;
     padding: 1.3rem;
 }
 
@@ -282,8 +254,8 @@
 }
 
 .ship-progress {
-    background: #E8F8F6;
-    border-radius: 12px;
+    background: #FFFFFF;
+    border-radius: 2px;
     padding: .8rem .9rem;
     margin-bottom: 1rem;
 }
@@ -297,38 +269,38 @@
 
 .ship-progress .bar {
     height: 10px;
-    background: #fff;
-    border-radius: 999px;
+    background: #FFFFFF;
+    border-radius: 2px;
     overflow: hidden;
 }
 
     .ship-progress .bar span {
         display: block;
         height: 100%;
-        background: linear-gradient(90deg, var(--teal), var(--coral));
-        border-radius: 999px;
-        transition: width .4s ease;
+        background: var(--line);
+        border-radius: 2px;
     }
 
-/* empty cart */
-.cart-empty {
+
+
+/* empty cart */ .cart-empty {
     text-align: center;
     padding: 3rem 1rem;
     background: var(--white);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-radius: 2px;
 }
 
     .cart-empty .ico {
         font-size: 3rem;
     }
 
-/* quantity stepper (also used in the cart) */
-.qty {
+
+
+/* quantity stepper (also used in the cart) */ .qty {
     display: inline-flex;
     align-items: center;
     border: 2px solid var(--line);
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--white);
     overflow: hidden;
 }
@@ -361,7 +333,8 @@
         -moz-appearance: textfield;
     }
 
-        .qty input::-webkit-outer-spin-button, .qty input::-webkit-inner-spin-button {
+        .qty input::-webkit-outer-spin-button,
+        .qty input::-webkit-inner-spin-button {
             -webkit-appearance: none;
             margin: 0;
         }

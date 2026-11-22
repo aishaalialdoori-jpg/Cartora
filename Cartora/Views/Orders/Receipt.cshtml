@@ -68,7 +68,7 @@
             @foreach (var item in Model.Items)
             {
                 <tr>
-                    <td>@item.ProductName</td>
+                    <td>@item.ProductName@if (!string.IsNullOrEmpty(item.Size) || !string.IsNullOrEmpty(item.Material)) { <div class="rc-meta">@(string.IsNullOrEmpty(item.Size) ? "" : "Size " + item.Size)@(string.IsNullOrEmpty(item.Material) ? "" : (string.IsNullOrEmpty(item.Size) ? "" : "  |  ") + item.Material)</div> }</td>
                     <td class="num">@s.Format(item.UnitPrice)</td>
                     <td class="num">@item.Quantity</td>
                     <td class="num">@s.Format(item.UnitPrice * item.Quantity)</td>

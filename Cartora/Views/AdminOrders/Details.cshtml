@@ -45,7 +45,7 @@
                         {
                             <tr>
                                 <td><img class="thumb" src="@(item.ImagePath ?? "/images/placeholder.svg")" alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg'" /></td>
-                                <td class="name">@item.ProductName</td>
+                                <td class="name">@item.ProductName@if (!string.IsNullOrEmpty(item.Size) || !string.IsNullOrEmpty(item.Material)) { <div class="sub">@(string.IsNullOrEmpty(item.Size) ? "" : "Size " + item.Size)@(string.IsNullOrEmpty(item.Material) ? "" : (string.IsNullOrEmpty(item.Size) ? "" : "  |  ") + item.Material)</div> }</td>
                                 <td class="num">@s.Format(item.UnitPrice)</td>
                                 <td class="num">@item.Quantity</td>
                                 <td class="num"><strong>@s.Format(item.UnitPrice * item.Quantity)</strong></td>
@@ -138,7 +138,7 @@
                 {
                     <form method="post" action="/Admin/Orders/CashReceived/@Model.OrderNumber">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-teal btn-sm">Mark cash as received</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Mark cash as received</button>
                     </form>
                 }
 

@@ -6,5 +6,6 @@ namespace Cartora.ViewModels
     {
         public Product Product { get; set; } = null!;
         public List<Product> Related { get; set; } = new();
+        public bool ShowWholesale { get; set; }
     }
 }

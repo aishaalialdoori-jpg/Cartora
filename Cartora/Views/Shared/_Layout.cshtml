@@ -3,14 +3,14 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] | Cartora</title>
+    <title>@ViewData["Title"] | @Store.Value.StoreName</title>
     @if (IsSectionDefined("Head"))
     {
         @await RenderSectionAsync("Head", required: false)
     }
     else
     {
-        <meta name="description" content="Shop fashion, electronics, home and more at Cartora." />
+        <meta name="description" content="Shop fashion for women, men and kids, plus home and lifestyle, at @Store.Value.StoreName." />
     }
     <link rel="icon" href="~/images/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/polish.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    <link rel="stylesheet" href="~/css/palette.css" asp-append-version="true" />
 </head>
 <body>
 
@@ -31,7 +32,8 @@
     <div class="topbar">
         <div class="container">
             <span>Free delivery on orders over @Store.Value.Format(Store.Value.FreeShippingThreshold)</span>
-            <span>
+            <span class="topbar-links">
+                <a href="/sell-to-us">Sell to us</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     var firstName = User.FindFirst("FullName")?.Value?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
@@ -40,17 +42,21 @@
 
                     if (User.IsInRole("Admin"))
                     {
-                        <span>&middot;</span> <a href="/Admin">Admin panel</a>
+                        <a href="/Admin">Admin panel</a>
+                    }
+                    if (User.IsInRole("Seller"))
+                    {
+                        <a href="/Seller/Products">My products</a>
                     }
 
-                    <span>&middot;</span>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
                         <button type="submit" class="logout-btn">Logout</button>
                     </form>
                 }
                 else
                 {
-                    <a href="/Account/Login">Login</a> <span>&middot;</span> <a href="/Account/Register">Register</a>
+                    <a href="/Account/Login">Log in</a>
+                    <a href="/Account/Register">Register</a>
                 }
             </span>
         </div>
@@ -58,17 +64,19 @@
 
     <header class="site-header">
         <div class="container header-row">
-            <a class="logo" href="/"><img src="~/images/logo.svg" alt="Cartora home" /></a>
+            <a class="logo" href="/"><img src="~/images/logo.svg" alt="@Store.Value.StoreName home" /></a>
 
             <form class="search" role="search" method="get" action="/Products">
-                <input type="search" name="q" placeholder="Search for products..." aria-label="Search products" />
+                <input type="search" name="q" placeholder="Search for products" aria-label="Search products" />
                 <button type="submit">Search</button>
             </form>
 
             <div class="header-actions">
-                <a class="icon-btn" href="/Wishlist" aria-label="Wishlist">&#9825;</a>
+                <a class="icon-btn" href="/Wishlist" aria-label="Wishlist">
+                    <partial name="_IconHeart" /><span class="cart-count" id="wishCount" data-empty="true">0</span>
+                </a>
                 <a class="icon-btn" href="/Cart" aria-label="Cart">
-                    &#128722;<span class="cart-count" id="cartCount">0</span>
+                    <partial name="_IconCart" /><span class="cart-count" id="cartCount" data-empty="true">0</span>
                 </a>
             </div>
         </div>
@@ -78,6 +86,7 @@
                 <a href="/">Home</a>
                 <a href="/Products">All products</a>
                 @await Component.InvokeAsync("CategoryNav")
+                <a href="/Brands">Brands</a>
                 <a href="/Products?sale=true" class="nav-deal">Deals</a>
             </div>
         </nav>
@@ -88,14 +97,15 @@
     </main>
 
     <footer class="site-footer">
-        <div class="container">
+        <div class="container footer-grid">
             <div>
-                <img src="~/images/logo.svg" alt="Cartora" style="height:38px; background:#fff; padding:6px 10px; border-radius:12px;" />
-                <p>Everything you love, delivered.</p>
+                <img class="footer-logo" src="~/images/logo-light.svg" alt="@Store.Value.StoreName" />
+                <p>Women's, men's and kids' fashion, home and lifestyle, delivered across the UAE.</p>
             </div>
             <div>
                 <h4>Shop</h4>
                 <a href="/Products">All products</a>
+                <a href="/Brands">Brands</a>
                 <a href="/Products?sale=true">Deals</a>
                 <a href="/Products?sort=newest">New arrivals</a>
             </div>
@@ -110,14 +120,22 @@
             </div>
             <div>
                 <h4>Payment</h4>
-                <p>Credit card<br />Cash on delivery</p>
+                <a href="/faq#payment">Credit card</a>
+                <a href="/shipping#cash-on-delivery">Cash on delivery</a>
             </div>
-            <div class="copyright">&copy; @DateTime.Now.Year Cartora. All rights reserved.</div>
+            <div>
+                <h4>Business</h4>
+                <a href="/Account/Register">Wholesale account</a>
+                <a href="/Account/Register">Become a seller</a>
+                <a href="/sell-to-us">Sell to us</a>
+            </div>
         </div>
+        <div class="container copyright">&copy; @DateTime.Now.Year @Store.Value.StoreName. All rights reserved.</div>
     </footer>
 
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/cart.js" asp-append-version="true"></script>
+    <script src="~/js/wishlist.js" asp-append-version="true"></script>
     <script src="~/js/offer.js" asp-append-version="true"></script>
     <script src="~/js/local-time.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

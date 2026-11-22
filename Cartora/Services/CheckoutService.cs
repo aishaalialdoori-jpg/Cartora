@@ -13,14 +13,28 @@ namespace Cartora.Services
     public class PricedItem
     {
         public Product Product { get; set; } = null!;
+        public string? SizeName { get; set; }          // null for products without sizes
         public int Qty { get; set; }
-        public decimal LineTotal => Product.Price * Qty;
+        public int Stock { get; set; }                 // how many can be bought right now
+        public decimal UnitPrice { get; set; }
+        public bool IsWholesale { get; set; }
+        public decimal LineTotal => UnitPrice * Qty;
+    }
+
+    public class RemovedLine
+    {
+        public int Id { get; set; }
+        public string? Size { get; set; }
     }
 
     public class PricedCart
     {
         public List<PricedItem> Items { get; set; } = new();
+        public List<RemovedLine> Removed { get; set; } = new();
+        // Things that stop an order (strict mode, used at checkout)
         public List<string> Problems { get; set; } = new();
+        // Friendly notes (cart page): "we changed X to 2 because that is all we have"
+        public List<string> Notes { get; set; } = new();
         public decimal Subtotal { get; set; }
         public decimal Shipping { get; set; }
     }
@@ -36,7 +50,7 @@ namespace Cartora.Services
     public class CheckoutService
     {
         // Currencies Stripe counts differently from "100 minor units per 1".
-        // We keep this project to normal 2-decimal currencies (USD, EUR, GBP, AED ...).
+        // We keep this project to normal 2-decimal currencies (AED, USD, EUR, GBP ...).
         private static readonly HashSet<string> NonStandardCurrencies = new(StringComparer.OrdinalIgnoreCase)
         {
             "JPY","KRW","VND","CLP","ISK","UGX","XAF","XOF","XPF","BIF","DJF","GNF","KMF","MGA","PYG","RWF","VUV",
@@ -48,16 +62,18 @@ namespace Cartora.Services
         private readonly IConfiguration _config;
         private readonly ILogger<CheckoutService> _log;
         private readonly EmailService _email;
+        private readonly BuyerContext _buyer;
 
         public CheckoutService(CartoraDbContext db, IOptions<StoreSettings> store,
                                IConfiguration config, ILogger<CheckoutService> log,
-                               EmailService email)
+                               EmailService email, BuyerContext buyer)
         {
             _db = db;
             _store = store.Value;
             _config = config;
             _log = log;
             _email = email;
+            _buyer = buyer;
         }
 
         public bool CardEnabled => !string.IsNullOrWhiteSpace(_config["Stripe:SecretKey"]);
@@ -66,47 +82,118 @@ namespace Cartora.Services
 
         // ================================================================
         // 1. PRICE THE CART (always from the database)
+        //    strict = true  -> any problem stops the order (checkout)
+        //    strict = false -> fix quantities and drop unavailable rows (cart page)
         // ================================================================
-        public async Task<PricedCart> PriceAsync(IEnumerable<CartLineRequest>? lines)
+        public async Task<PricedCart> PriceAsync(IEnumerable<CartLineRequest>? lines, bool strict = true)
         {
             var result = new PricedCart();
+            var wholesale = await _buyer.IsWholesaleAsync();
+
+            static string? CleanSize(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
             var groups = (lines ?? Enumerable.Empty<CartLineRequest>())
                 .Where(l => l.Id > 0 && l.Qty > 0)
-                .GroupBy(l => l.Id)
+                .GroupBy(l => (l.Id, Size: (CleanSize(l.Size) ?? string.Empty).ToUpperInvariant()))
                 .Take(50)
                 .ToList();
 
-            var ids = groups.Select(g => g.Key).ToList();
+            var ids = groups.Select(g => g.Key.Id).Distinct().ToList();
 
             var products = await _db.Products
                 .AsNoTracking()
                 .Include(p => p.Images)
+                .Include(p => p.Sizes)
                 .Where(p => ids.Contains(p.Id))
                 .ToListAsync();
 
+            void Issue(string message)
+            {
+                if (strict) result.Problems.Add(message);
+                else result.Notes.Add(message);
+            }
+
             foreach (var g in groups)
             {
-                var product = products.FirstOrDefault(p => p.Id == g.Key);
-                var qty = Math.Min(g.Sum(x => x.Qty), 99);
+                var requestedSize = CleanSize(g.First().Size);
+                var product = products.FirstOrDefault(p => p.Id == g.Key.Id);
+                var wanted = Math.Min(g.Sum(x => x.Qty), 99);
 
-                if (product == null || !product.IsActive)
+                if (product == null || !product.IsActive || !product.IsApproved)
                 {
-                    result.Problems.Add("An item in your cart is no longer available. Please review your cart.");
+                    result.Removed.Add(new RemovedLine { Id = g.Key.Id, Size = requestedSize });
+                    Issue("An item in your cart is no longer available. Please review your cart.");
                     continue;
                 }
-                if (product.StockQuantity < qty)
+
+                string? sizeName = null;
+                int available;
+
+                if (product.HasSizes)
                 {
-                    result.Problems.Add(product.StockQuantity <= 0
+                    var size = requestedSize == null
+                        ? null
+                        : product.Sizes.FirstOrDefault(s => s.IsAvailable
+                            && string.Equals(s.Name, requestedSize, StringComparison.OrdinalIgnoreCase));
+
+                    if (size == null)
+                    {
+                        result.Removed.Add(new RemovedLine { Id = product.Id, Size = requestedSize });
+                        Issue($"Please choose an available size for {product.Name}.");
+                        continue;
+                    }
+                    sizeName = size.Name;
+                    available = size.StockQuantity;
+                }
+                else
+                {
+                    available = product.StockQuantity;
+                }
+
+                if (available <= 0)
+                {
+                    result.Removed.Add(new RemovedLine { Id = product.Id, Size = sizeName });
+                    Issue(sizeName == null
                         ? $"{product.Name} is sold out."
-                        : $"Only {product.StockQuantity} of {product.Name} left in stock.");
+                        : $"{product.Name} in size {sizeName} is sold out.");
                     continue;
                 }
 
-                result.Items.Add(new PricedItem { Product = product, Qty = qty });
+                var qty = wanted;
+                if (qty > available)
+                {
+                    if (strict)
+                    {
+                        result.Problems.Add($"Only {available} of {product.Name}{(sizeName == null ? "" : " (size " + sizeName + ")")} left in stock.");
+                        continue;
+                    }
+                    qty = available;
+                    result.Notes.Add($"We changed {product.Name} to {qty} because that is all we have in stock.");
+                }
+
+                var unit = product.Price;
+                var isWholesale = false;
+                if (wholesale && product.WholesalePrice.HasValue && product.WholesalePrice.Value > 0
+                    && product.WholesalePrice.Value < product.Price
+                    && qty >= Math.Max(1, product.WholesaleMinQty))
+                {
+                    unit = product.WholesalePrice.Value;
+                    isWholesale = true;
+                }
+
+                result.Items.Add(new PricedItem
+                {
+                    Product = product,
+                    SizeName = sizeName,
+                    Qty = qty,
+                    Stock = Math.Min(available, 99),
+                    UnitPrice = unit,
+                    IsWholesale = isWholesale
+                });
             }
 
             result.Problems = result.Problems.Distinct().ToList();
+            result.Notes = result.Notes.Distinct().ToList();
             result.Subtotal = result.Items.Sum(i => i.LineTotal);
             result.Shipping = ShippingFor(result.Subtotal);
             return result;
@@ -121,8 +208,22 @@ namespace Cartora.Services
         }
 
         // ================================================================
-        // 2. CHECK A DISCOUNT CODE
+        // 2. DISCOUNT CODES
         // ================================================================
+        private static string? CleanEmail(string? email) =>
+            string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
+
+        private Task<bool> HadOrderAsync(string? userId, string? emailLower) =>
+            _db.Orders.AnyAsync(o =>
+                o.Status != OrderStatus.Cancelled &&
+                ((userId != null && o.ApplicationUserId == userId) ||
+                 (emailLower != null && o.Email.ToLower() == emailLower)));
+
+        private Task<int> UsesByCustomerAsync(int codeId, string? userId, string? emailLower) =>
+            _db.DiscountRedemptions.CountAsync(r => r.DiscountCodeId == codeId &&
+                ((userId != null && r.ApplicationUserId == userId) ||
+                 (emailLower != null && r.Email == emailLower)));
+
         public async Task<CodeCheck> CheckCodeAsync(string? rawCode, decimal subtotal, string? email, string? userId)
         {
             static CodeCheck Bad(string message) => new() { Valid = false, Message = message };
@@ -142,18 +243,14 @@ namespace Cartora.Services
             if (code.MinimumOrderAmount != null && subtotal < code.MinimumOrderAmount)
                 return Bad($"This code needs an order of at least {Money(code.MinimumOrderAmount.Value)}.");
 
-            // The welcome code is for a customer's FIRST order only
-            if (code.IsWelcomeCode)
-            {
-                var emailLower = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
+            var emailLower = CleanEmail(email);
 
-                var hadOrder = await _db.Orders.AnyAsync(o =>
-                    o.Status != OrderStatus.Cancelled &&
-                    ((userId != null && o.ApplicationUserId == userId) ||
-                     (emailLower != null && o.Email.ToLower() == emailLower)));
+            if (code.FirstOrderOnly && await HadOrderAsync(userId, emailLower))
+                return Bad("This code is for first orders only.");
 
-                if (hadOrder) return Bad("This code is for first orders only.");
-            }
+            if (code.MaxUsesPerCustomer != null
+                && await UsesByCustomerAsync(code.Id, userId, emailLower) >= code.MaxUsesPerCustomer)
+                return Bad("You have already used this code.");
 
             decimal amount = code.DiscountType == DiscountType.Percentage
                 ? Math.Round(subtotal * Math.Min(Math.Max(code.Value, 0m), 100m) / 100m, 2, MidpointRounding.AwayFromZero)
@@ -163,6 +260,49 @@ namespace Cartora.Services
             if (amount <= 0) return Bad("That code doesn't apply to this order.");
 
             return new CodeCheck { Valid = true, Code = code, Amount = amount, Message = "Code applied." };
+        }
+
+        // The codes a customer can see and use in their cart.
+        // A code disappears for a customer once they have used it as many times as allowed.
+        public async Task<List<OfferDto>> AvailableOffersAsync(string? userId, string? email)
+        {
+            var now = DateTime.UtcNow;
+            var emailLower = CleanEmail(email);
+
+            var codes = await _db.DiscountCodes.AsNoTracking()
+                .Where(d => d.IsActive && d.IsPublic
+                         && (d.ExpiresAt == null || d.ExpiresAt > now)
+                         && (d.MaxUses == null || d.TimesUsed < d.MaxUses))
+                .OrderBy(d => d.Code)
+                .ToListAsync();
+
+            if (codes.Count == 0) return new List<OfferDto>();
+
+            var hadOrder = codes.Any(c => c.FirstOrderOnly) && (userId != null || emailLower != null)
+                && await HadOrderAsync(userId, emailLower);
+
+            var offers = new List<OfferDto>();
+            foreach (var c in codes)
+            {
+                if (c.FirstOrderOnly && hadOrder) continue;
+
+                if (c.MaxUsesPerCustomer != null && (userId != null || emailLower != null)
+                    && await UsesByCustomerAsync(c.Id, userId, emailLower) >= c.MaxUsesPerCustomer)
+                    continue;
+
+                offers.Add(new OfferDto
+                {
+                    Code = c.Code,
+                    Title = c.DiscountType == DiscountType.Percentage
+                        ? $"{c.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}% off"
+                        : $"{Money(c.Value)} off",
+                    Note = string.IsNullOrWhiteSpace(c.Description) ? null : c.Description,
+                    Minimum = c.MinimumOrderAmount,
+                    MinimumText = c.MinimumOrderAmount is > 0 ? $"Orders over {Money(c.MinimumOrderAmount.Value)}" : null,
+                    FirstOrderOnly = c.FirstOrderOnly
+                });
+            }
+            return offers;
         }
 
         // ================================================================
@@ -199,7 +339,7 @@ namespace Cartora.Services
                     new Dictionary<string, string> { ["paymentMethod"] = "Card payments are not available right now." });
 
             // ---- price the cart from the database ----
-            var priced = await PriceAsync(req.Lines);
+            var priced = await PriceAsync(req.Lines, strict: true);
             if (priced.Problems.Count > 0)
                 return PlaceOrderResult.Fail(string.Join(" ", priced.Problems) + " Please go back to your cart and update it.");
             if (priced.Items.Count == 0)
@@ -230,10 +370,22 @@ namespace Cartora.Services
                 {
                     var productId = item.Product.Id;
                     var qty = item.Qty;
+                    var sizeName = item.SizeName;
 
-                    var affected = await _db.Products
-                        .Where(p => p.Id == productId && p.StockQuantity >= qty)
-                        .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity - qty));
+                    int affected;
+                    if (sizeName != null)
+                    {
+                        affected = await _db.ProductSizes
+                            .Where(sz => sz.ProductId == productId && sz.Name == sizeName && sz.IsAvailable && sz.StockQuantity >= qty)
+                            .ExecuteUpdateAsync(s => s.SetProperty(sz => sz.StockQuantity, sz => sz.StockQuantity - qty));
+                        if (affected > 0) await SyncProductStockAsync(productId);
+                    }
+                    else
+                    {
+                        affected = await _db.Products
+                            .Where(p => p.Id == productId && p.StockQuantity >= qty)
+                            .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity - qty));
+                    }
 
                     if (affected == 0)
                     {
@@ -283,13 +435,42 @@ namespace Cartora.Services
                         ProductId = i.Product.Id,
                         ProductName = i.Product.Name,
                         ImagePath = i.Product.Images.OrderBy(im => im.SortOrder).Select(im => im.ImagePath).FirstOrDefault(),
-                        UnitPrice = i.Product.Price,
+                        Size = i.SizeName,
+                        Material = i.Product.Material,
+                        UnitPrice = i.UnitPrice,
                         Quantity = i.Qty
                     }).ToList()
                 };
 
                 _db.Orders.Add(order);
                 await _db.SaveChangesAsync();
+
+                // Remember who used the code (so a one-time code disappears for them)
+                if (code != null)
+                {
+                    var emailLower = email.ToLowerInvariant();
+                    if (code.Code!.MaxUsesPerCustomer != null)
+                    {
+                        var already = await UsesByCustomerAsync(code.Code.Id, userId, emailLower);
+                        if (already >= code.Code.MaxUsesPerCustomer)
+                        {
+                            await tx.RollbackAsync();
+                            return PlaceOrderResult.Fail("You have already used this code.",
+                                new Dictionary<string, string> { ["discountCode"] = "You have already used this code." });
+                        }
+                    }
+
+                    _db.DiscountRedemptions.Add(new DiscountRedemption
+                    {
+                        DiscountCodeId = code.Code.Id,
+                        OrderId = order.Id,
+                        ApplicationUserId = userId,
+                        Email = emailLower,
+                        UsedAt = DateTime.UtcNow
+                    });
+                    await _db.SaveChangesAsync();
+                }
+
                 await tx.CommitAsync();
             }
             catch
@@ -343,7 +524,7 @@ namespace Cartora.Services
 
         private async Task<string> CreateStripeSessionAsync(Order order, string baseUrl)
         {
-            var currency = (_store.Currency ?? "USD").Trim();
+            var currency = (_store.Currency ?? "AED").Trim();
             if (NonStandardCurrencies.Contains(currency))
                 throw new InvalidOperationException($"Currency {currency} needs special handling for card payments.");
 
@@ -441,6 +622,60 @@ namespace Cartora.Services
         }
 
         // ================================================================
+        // STOCK HELPERS
+        // ================================================================
+
+        // For products sold in sizes, the product's own stock is the sum of its available sizes
+        private async Task SyncProductStockAsync(int productId)
+        {
+            var total = await _db.ProductSizes
+                .Where(sz => sz.ProductId == productId && sz.IsAvailable)
+                .SumAsync(sz => sz.StockQuantity);
+
+            await _db.Products
+                .Where(p => p.Id == productId && p.HasSizes)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, total));
+        }
+
+        // Puts the stock back, frees the discount code use and forgets who used it.
+        // Call it inside a transaction, before the order is marked as cancelled.
+        public async Task ReleaseOrderAsync(Order order)
+        {
+            foreach (var item in order.Items)
+            {
+                var productId = item.ProductId;
+                var qty = item.Quantity;
+                var sizeName = item.Size;
+
+                if (sizeName != null)
+                {
+                    await _db.ProductSizes
+                        .Where(sz => sz.ProductId == productId && sz.Name == sizeName)
+                        .ExecuteUpdateAsync(s => s.SetProperty(sz => sz.StockQuantity, sz => sz.StockQuantity + qty));
+                    await SyncProductStockAsync(productId);
+                }
+                else
+                {
+                    await _db.Products
+                        .Where(p => p.Id == productId)
+                        .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity + qty));
+                }
+            }
+
+            var orderId = order.Id;
+            var removed = await _db.DiscountRedemptions.Where(r => r.OrderId == orderId).ExecuteDeleteAsync();
+
+            if (!string.IsNullOrEmpty(order.DiscountCodeUsed))
+            {
+                var codeText = order.DiscountCodeUsed;
+                await _db.DiscountCodes
+                    .Where(d => d.Code == codeText && d.TimesUsed > 0)
+                    .ExecuteUpdateAsync(s => s.SetProperty(d => d.TimesUsed, d => d.TimesUsed - 1));
+            }
+            _ = removed;
+        }
+
+        // ================================================================
         // 5. CANCEL / RELEASE STOCK
         // ================================================================
         public async Task<bool> CancelUnpaidCardOrderAsync(string orderNumber, string? token)
@@ -472,22 +707,7 @@ namespace Cartora.Services
             await using var tx = await _db.Database.BeginTransactionAsync();
             try
             {
-                foreach (var item in order.Items)
-                {
-                    var productId = item.ProductId;
-                    var qty = item.Quantity;
-                    await _db.Products
-                        .Where(p => p.Id == productId)
-                        .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity + qty));
-                }
-
-                if (!string.IsNullOrEmpty(order.DiscountCodeUsed))
-                {
-                    var codeText = order.DiscountCodeUsed;
-                    await _db.DiscountCodes
-                        .Where(d => d.Code == codeText && d.TimesUsed > 0)
-                        .ExecuteUpdateAsync(s => s.SetProperty(d => d.TimesUsed, d => d.TimesUsed - 1));
-                }
+                await ReleaseOrderAsync(order);
 
                 order.Status = OrderStatus.Cancelled;
                 order.PaymentStatus = PaymentStatus.Failed;

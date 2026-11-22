@@ -1,6 +1,6 @@
 ﻿@model AdminProductListViewModel
 @{
-    ViewData["Title"] = "Products";
+    ViewData["Title"] = "Manage products";
 
     string PageUrl(int p) => Url.Action("Index", "AdminProducts", new
     {
@@ -11,7 +11,7 @@
 <section class="a-card">
     <div class="a-head">
         <h2>@Model.TotalCount product@(Model.TotalCount == 1 ? "" : "s")</h2>
-        <a class="btn btn-primary btn-sm" href="/Admin/Products/Create">+ Add product</a>
+        <a class="btn btn-primary btn-sm" href="/Admin/Products/Create">Add product</a>
     </div>
 
     <form method="get" action="/Admin/Products" class="a-filters">
@@ -37,6 +37,7 @@
                 <option value="hidden" selected="@(Model.Status == "hidden")">Hidden</option>
                 <option value="low"    selected="@(Model.Status == "low")">Low stock (5 or less)</option>
                 <option value="out"    selected="@(Model.Status == "out")">Sold out</option>
+                <option value="pending" selected="@(Model.Status == "pending")">Waiting for approval (sellers)</option>
             </select>
         </div>
         <button type="submit" class="btn btn-dark btn-sm">Filter</button>
@@ -66,7 +67,7 @@
                             <td>
                                 <a class="name" href="/Admin/Products/Edit/@p.Id">@p.Name</a>
                                 <div class="sub">
-                                    @(string.IsNullOrEmpty(p.Sku) ? "" : p.Sku + " · ")@p.Images.Count photo@(p.Images.Count == 1 ? "" : "s")@(p.IsFeatured ? " · Featured" : "")
+                                    @(string.IsNullOrEmpty(p.Sku) ? "" : p.Sku + "  |  ")@p.Images.Count photo@(p.Images.Count == 1 ? "" : "s")@(p.IsFeatured ? "  |  Featured" : "")
                                 </div>
                             </td>
                             <td>@(p.Category?.Name)</td>
@@ -80,7 +81,10 @@
                             <td class="num">
                                 <span class="pill @(p.StockQuantity <= 0 ? "out" : p.StockQuantity <= 5 ? "low" : "ok")">@p.StockQuantity</span>
                             </td>
-                            <td><span class="pill @(p.IsActive ? "ok" : "off")">@(p.IsActive ? "Shown" : "Hidden")</span></td>
+                            <td>
+                                <span class="pill @(p.IsActive ? "ok" : "off")">@(p.IsActive ? "Shown" : "Hidden")</span>
+                                @if (!p.IsApproved) { <span class="pill low">Needs approval</span> }
+                            </td>
                             <td>
                                 <div class="row-actions">
                                     <a class="btn btn-outline btn-sm" href="/Admin/Products/Edit/@p.Id">Edit</a>

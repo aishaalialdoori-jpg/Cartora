@@ -1,109 +1,135 @@
 ﻿@model HomeViewModel
 @{
-    ViewData["Title"] = "Everything you love, delivered";
+    ViewData["Title"] = "Fashion for women, men and kids";
+    var store = Store.Value;
+
+    // Pictures for the hero and the banner come from your own products and categories
+    var heroProduct = Model.Featured.FirstOrDefault() ?? Model.NewArrivals.FirstOrDefault();
+    var heroPhoto = heroProduct?.Images.OrderBy(i => i.SortOrder).FirstOrDefault()?.ImagePath
+                    ?? Model.Categories.FirstOrDefault(c => !string.IsNullOrEmpty(c.ImagePath))?.ImagePath
+                    ?? "/images/placeholder.svg";
+
+    var bannerProduct = Model.NewArrivals.Skip(1).FirstOrDefault() ?? Model.NewArrivals.FirstOrDefault() ?? heroProduct;
+    var bannerPhoto = bannerProduct?.Images.OrderBy(i => i.SortOrder).FirstOrDefault()?.ImagePath
+                      ?? heroPhoto;
+
+    var cats = Model.Categories.Take(3).ToList();
+    var best = Model.Featured.Concat(Model.NewArrivals).GroupBy(p => p.Id).Select(g => g.First()).Take(8).ToList();
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/storefront.css" asp-append-version="true" />
 }
 
-<section class="hero container">
-    <div class="hero-text">
-        <span class="badge badge-deal">New season</span>
-        <h1>Everything you love, delivered.</h1>
-        <p>Fashion, tech, home and more. Fresh deals every day.</p>
-        <a class="btn btn-primary" href="/Products">Shop now</a>
-        <a class="btn btn-outline" href="/Products?sale=true">See deals</a>
-    </div>
-    <div class="hero-art" aria-hidden="true">
-        <div class="blob"></div>
+<section class="gz-hero" aria-label="Welcome">
+    <div class="gz-hero-inner">
+        <div class="gz-hero-left">
+            <p class="gz-tag">Fashion<br />that moves<br />with you.</p>
+        </div>
+
+        <div class="gz-word" aria-hidden="true">@store.StoreName.ToUpperInvariant()</div>
+
+        <div class="gz-figure">
+            <img src="/images/hero.png" alt=""
+                 onerror="this.onerror=null;this.src='@heroPhoto';this.classList.add('is-photo')" />
+        </div>
+
+        <div class="gz-hero-right">
+            <p class="gz-small">New<br />collection</p>
+        </div>
+
+        <div class="gz-hero-actions">
+            <a class="gz-btn gz-btn-dark" href="/Products">Shop now</a>
+            <a class="gz-btn gz-btn-line" href="/Products?sort=newest">Explore new in</a>
+        </div>
     </div>
 </section>
 
-<section class="container block">
-    <div class="promos">
-        <a class="promo promo-coral" href="/Products?sale=true">
-            <strong>On sale now</strong><span>Save on customer favorites</span>
-        </a>
-        <a class="promo promo-teal" href="/Products?sort=newest">
-            <strong>New arrivals</strong><span>Fresh in this week</span>
-        </a>
-        <a class="promo promo-sun" href="/Products">
-            <strong>Free delivery</strong><span>On orders over @Store.Value.Format(Store.Value.FreeShippingThreshold)</span>
-        </a>
-    </div>
-</section>
-
-<section class="container block" id="categories">
-    <div class="section-head"><h2>Shop by category</h2></div>
-    <div class="grid">
-        @foreach (var c in Model.Categories)
-        {
-            <a class="card cat-tile" href="/Products?category=@c.Slug">
-                <img src="@(c.ImagePath ?? "/images/placeholder.svg")" alt="" loading="lazy"
-                     onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
-                <span class="cat-label">
-                    <strong>@c.Name</strong>
-                    <span>@c.ProductCount products</span>
-                </span>
-            </a>
-        }
-    </div>
-</section>
-
-<section class="container block" id="latest">
-    <div class="section-head">
-        <h2>Our picks</h2>
-        <div class="tabs" role="tablist">
-            <button class="tab-btn active" role="tab" aria-selected="true"  data-tab="tab-featured">Featured</button>
-            <button class="tab-btn"        role="tab" aria-selected="false" data-tab="tab-new">New arrivals</button>
-            <button class="tab-btn"        role="tab" aria-selected="false" data-tab="tab-sale">On sale</button>
-        </div>
-    </div>
-
-    <div class="tab-panel" id="tab-featured">
-        <div class="grid">
-            @foreach (var p in Model.Featured) { <partial name="_ProductCard" model="p" /> }
-        </div>
-    </div>
-    <div class="tab-panel" id="tab-new" hidden>
-        <div class="grid">
-            @foreach (var p in Model.NewArrivals) { <partial name="_ProductCard" model="p" /> }
-        </div>
-    </div>
-    <div class="tab-panel" id="tab-sale" hidden>
-        <div class="grid">
-            @foreach (var p in Model.OnSale) { <partial name="_ProductCard" model="p" /> }
-        </div>
-    </div>
-
-    <p style="text-align:center; margin-top:1.4rem;">
-        <a class="btn btn-dark" href="/Products">View all products</a>
-    </p>
-</section>
-
-@if (Model.Brands.Any())
+@if (cats.Count > 0)
 {
-    <section class="container block">
-        <div class="section-head"><h2>Shop by brand</h2></div>
-        <div class="brands">
-            @foreach (var b in Model.Brands)
+    <section class="gz-cats" aria-label="Shop by category">
+        <div class="gz-wrap gz-cats-grid">
+            @foreach (var c in cats)
             {
-                <a class="brand-chip" href="/Products?q=@Uri.EscapeDataString(b)">@b</a>
+                <a class="gz-cat" href="/Products?category=@c.Slug">
+                    <img src="@(c.ImagePath ?? "/images/placeholder.svg")" alt="" loading="lazy"
+                         onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                    <span class="gz-cat-text">
+                        <strong>@c.Name</strong>
+                        <span>@c.ProductCount product@(c.ProductCount == 1 ? "" : "s")</span>
+                        <em>Shop @c.Name.ToLowerInvariant() &rarr;</em>
+                    </span>
+                </a>
             }
         </div>
     </section>
 }
 
-<section class="container block">
-    <div class="trust">
-        <div class="trust-item"><div class="ico">&#128666;</div><strong>Fast delivery</strong><span>Straight to your door</span></div>
-        <div class="trust-item"><div class="ico">&#128179;</div><strong>Pay your way</strong><span>Card or cash on delivery</span></div>
-        <div class="trust-item"><div class="ico">&#128274;</div><strong>Secure checkout</strong><span>Your details stay safe</span></div>
-        <div class="trust-item"><div class="ico">&#8617;</div><strong>Easy returns</strong><span>Changed your mind? No stress</span></div>
+<section class="gz-banner" aria-label="New season">
+    <div class="gz-wrap gz-banner-grid">
+        <div class="gz-banner-text">
+            <p class="gz-kicker">New season</p>
+            <h2>NEW<br />ARRIVALS</h2>
+            <p>Fresh pieces for women, men and kids. Delivered across the UAE, free on orders over @store.Format(store.FreeShippingThreshold).</p>
+            <a class="gz-btn gz-btn-dark" href="/Products?sort=newest">Explore collection</a>
+        </div>
+        <div class="gz-banner-photo">
+            <img src="@bannerPhoto" alt="" loading="lazy" onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+        </div>
     </div>
 </section>
 
-@section Scripts {
-    <script src="~/js/home.js" asp-append-version="true"></script>
+<section class="gz-perks" aria-label="Why shop with us">
+    <div class="gz-wrap gz-perks-grid">
+        <div>
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7zM7 19a1.8 1.8 0 100-.01M17 19a1.8 1.8 0 100-.01" /></svg>
+            <span><strong>Fast delivery</strong>Free over @store.Format(store.FreeShippingThreshold)</span>
+        </div>
+        <div>
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10" /></svg>
+            <span><strong>Easy returns</strong><a href="/returns">Read the returns policy</a></span>
+        </div>
+        <div>
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" /></svg>
+            <span><strong>Quality assured</strong>Chosen with care</span>
+        </div>
+        <div>
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4" /></svg>
+            <span><strong>Secure payment</strong>Card or cash on delivery</span>
+        </div>
+    </div>
+</section>
+
+<section class="gz-wrap gz-best" id="latest">
+    <div class="gz-best-head">
+        <h2>BEST OF @store.StoreName.ToUpperInvariant()</h2>
+        <a href="/Products">View all</a>
+    </div>
+    <div class="grid">
+        @foreach (var p in best)
+        {
+            <partial name="_ProductCard" model="p" />
+        }
+    </div>
+</section>
+
+@if (Model.Brands.Any())
+{
+    <section class="gz-wrap gz-brands">
+        <div class="gz-best-head">
+            <h2>OUR BRANDS</h2>
+            <a href="/Brands">See all brands</a>
+        </div>
+        <ul class="brand-grid">
+            @foreach (var b in Model.Brands)
+            {
+                <li>
+                    <a href="/Products?brand=@Uri.EscapeDataString(b.Name)">
+                        <strong>@b.Name</strong>
+                        <span>@b.Count product@(b.Count == 1 ? "" : "s")</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
 }

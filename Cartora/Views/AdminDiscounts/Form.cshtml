@@ -44,8 +44,8 @@
                     </div>
 
                     <div class="field">
-                        <label asp-for="Description">Note (optional)</label>
-                        <input asp-for="Description" class="input" maxlength="200" placeholder="For your own reference" />
+                        <label asp-for="Description">Description (optional)</label>
+                        <input asp-for="Description" class="input" maxlength="200" placeholder="Shown to customers next to the code" />
                         <span asp-validation-for="Description" class="field-error"></span>
                     </div>
 
@@ -88,7 +88,9 @@
                     </div>
 
                     <label class="switch-row"><input asp-for="IsActive" /> Switched on (shoppers can use it)</label>
-                    <label class="switch-row"><input asp-for="IsWelcomeCode" /> Welcome code (shown in the first-visit pop-up and top bar; it only works on a customer's first order)</label>
+                    <label class="switch-row"><input asp-for="IsPublic" /> Show this code to customers in their cart (turn off for private codes you give out yourself)</label>
+                    <label class="switch-row"><input asp-for="OncePerCustomer" /> One use per customer (the code disappears for a customer after they use it)</label>
+                    <label class="switch-row"><input asp-for="FirstOrderOnly" /> First order only (this is how you make a welcome code)</label>
 
                     <div class="form-actions">
                         <button type="submit" class="btn btn-primary">@(isNew ? "Create code" : "Save code")</button>

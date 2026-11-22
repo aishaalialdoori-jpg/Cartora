@@ -10,17 +10,17 @@
         <div class="value">@Store.Value.Format(Model.SalesToday)</div>
         <div class="sub">@Model.OrdersToday order@(Model.OrdersToday == 1 ? "" : "s")</div>
     </div>
-    <div class="tile teal">
+    <div class="tile">
         <div class="label">Last 30 days</div>
         <div class="value">@Store.Value.Format(Model.Sales30)</div>
         <div class="sub">@Model.Orders30 order@(Model.Orders30 == 1 ? "" : "s")</div>
     </div>
-    <div class="tile sun">
+    <div class="tile">
         <div class="label">To process</div>
         <div class="value">@Model.ToProcess</div>
         <div class="sub">new or paid, not yet shipped</div>
     </div>
-    <div class="tile navy">
+    <div class="tile">
         <div class="label">Customers</div>
         <div class="value">@Model.Customers</div>
         <div class="sub">@Model.ActiveProducts active products</div>

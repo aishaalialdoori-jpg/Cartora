@@ -1,13 +1,13 @@
 ﻿@{
     ViewData["Title"] = "Contact us";
     var s = Store.Value;
+    var hours = await Site.OpeningHoursLinesAsync();
 }
 
 <div class="container page-content">
     <h1>Contact us</h1>
-    <p class="draft-note">Template text: check that your details are right in appsettings.json, then delete this line.</p>
 
-    <p>We're happy to help with questions about products, orders and deliveries. Please include your order number if you have one.</p>
+    <p>We are happy to help with questions about products, orders and deliveries. Please include your order number if you have one.</p>
 
     <dl class="contact-list">
         @if (!string.IsNullOrWhiteSpace(s.ContactEmail))
@@ -22,6 +22,15 @@
         {
             <dt>Address</dt><dd>@s.Address</dd>
         }
-        <dt>Opening hours</dt><dd>[Add your hours here]</dd>
+        @if (hours.Length > 0)
+        {
+            <dt>Opening hours</dt>
+            <dd>
+                @foreach (var line in hours)
+                {
+                    <div>@line</div>
+                }
+            </dd>
+        }
     </dl>
 </div>

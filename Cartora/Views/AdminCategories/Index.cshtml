@@ -1,12 +1,12 @@
 ﻿@model List<CategoryRow>
 @{
-    ViewData["Title"] = "Categories";
+    ViewData["Title"] = "Manage categories";
 }
 
 <section class="a-card">
     <div class="a-head">
         <h2>@Model.Count categor@(Model.Count == 1 ? "y" : "ies")</h2>
-        <a class="btn btn-primary btn-sm" href="/Admin/Categories/Create">+ Add category</a>
+        <a class="btn btn-primary btn-sm" href="/Admin/Categories/Create">Add category</a>
     </div>
 
     <div class="table-wrap">

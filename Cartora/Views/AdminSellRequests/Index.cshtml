@@ -1,0 +1,52 @@
+﻿@model List<SellRequest>
+@{
+    ViewData["Title"] = "Sell to us requests";
+    var current = ViewData["Status"] as string;
+}
+
+<section class="a-card">
+    <div class="a-head">
+        <h2>@Model.Count request@(Model.Count == 1 ? "" : "s")</h2>
+    </div>
+
+    <form method="get" action="/Admin/SellRequests" class="a-filters">
+        <div class="field">
+            <label for="status">Show</label>
+            <select id="status" name="status" class="input">
+                <option value="">All</option>
+                @foreach (var s in Enum.GetNames<SellRequestStatus>())
+                {
+                    <option value="@s" selected="@(current == s)">@s</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+        <a href="/Admin/SellRequests" class="btn btn-outline btn-sm">Clear</a>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <p class="hint">No requests yet. They appear here when someone uses the Sell to us form.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="a-table">
+                <thead><tr><th>Item</th><th>From</th><th class="num">Asking</th><th class="num">Offer</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td><a class="name" href="/Admin/SellRequests/Details/@r.Id">@r.ItemName</a><div class="sub">@r.CreatedAt.ToString("d MMM yyyy")</div></td>
+                            <td>@r.FullName<div class="sub">@r.Email</div></td>
+                            <td class="num">@(r.AskingPrice.HasValue ? Store.Value.Format(r.AskingPrice.Value) : "None")</td>
+                            <td class="num">@(r.OfferedPrice.HasValue ? Store.Value.Format(r.OfferedPrice.Value) : "None")</td>
+                            <td><span class="pill @(r.Status == SellRequestStatus.Declined ? "out" : r.Status == SellRequestStatus.Accepted ? "ok" : "low")">@r.Status</span></td>
+                            <td><a class="btn btn-outline btn-sm" href="/Admin/SellRequests/Details/@r.Id">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

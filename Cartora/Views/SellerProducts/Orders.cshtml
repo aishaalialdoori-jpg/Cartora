@@ -1,0 +1,34 @@
+﻿@model List<OrderItem>
+@{
+    ViewData["Title"] = "Orders to ship";
+}
+
+<div class="container page-content">
+    <h1>Orders to ship</h1>
+    <p><a href="/Seller/Products">Back to my products</a></p>
+
+    @if (!Model.Any())
+    {
+        <p>No orders contain your products yet.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="a-table">
+                <thead><tr><th>Order</th><th>Product</th><th class="num">Qty</th><th class="num">Line total</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var i in Model)
+                    {
+                        <tr>
+                            <td>@i.Order!.OrderNumber<div class="sub">@i.Order.CreatedAt.ToString("d MMM yyyy")</div></td>
+                            <td>@i.ProductName@(string.IsNullOrEmpty(i.Size) ? "" : " (size " + i.Size + ")")</td>
+                            <td class="num">@i.Quantity</td>
+                            <td class="num">@Store.Value.Format(i.LineTotal)</td>
+                            <td>@OrderDisplay.StatusLabel(i.Order.Status)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

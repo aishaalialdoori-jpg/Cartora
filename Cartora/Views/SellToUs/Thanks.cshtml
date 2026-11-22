@@ -1,0 +1,17 @@
+﻿@{
+    ViewData["Title"] = "Request received";
+}
+
+<section class="container status-page">
+    <h1>We received your request</h1>
+    <p class="status-text">Thank you. We will review your item and email you an offer or an answer soon.</p>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <p class="status-text">You can follow the status of your request any time under <a href="/Account/MyAccount">My account</a>.</p>
+    }
+    else
+    {
+        <p class="status-text">We will reply by email. To follow your requests on the site, <a href="/Account/Register">create an account</a> or <a href="/Account/Login">log in</a> before you send your next request.</p>
+    }
+    <a class="btn btn-primary" href="/Products">Continue shopping</a>
+</section>

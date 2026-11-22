@@ -12,6 +12,10 @@
     var lowStock = !outOfStock && Model.StockQuantity <= 5;
 }
 <article class="card product-card">
+    <button type="button" class="wish-btn" data-product-id="@Model.Id" aria-pressed="false" aria-label="Add to wishlist">
+        <partial name="_IconHeart" />
+    </button>
+
     <a class="pc-media" href="/Products/Details/@Model.Slug" aria-label="@Model.Name">
         <img class="pc-img" src="@firstSrc" alt="@(firstImage?.AltText ?? Model.Name)" loading="lazy"
              onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
@@ -29,6 +33,7 @@
     <div class="pc-body">
         @if (!string.IsNullOrEmpty(Model.Brand)) { <p class="pc-brand">@Model.Brand</p> }
         <h3 class="pc-title"><a href="/Products/Details/@Model.Slug">@Model.Name</a></h3>
+        @if (!string.IsNullOrEmpty(Model.Material)) { <p class="pc-material">@Model.Material</p> }
 
         <p class="pc-price">
             <span class="pc-now">@Store.Value.Format(Model.Price)</span>
@@ -37,9 +42,16 @@
 
         @if (lowStock) { <p class="pc-low">Only @Model.StockQuantity left</p> }
 
-  <button type="button" class="btn btn-primary pc-add add-to-cart"
-                data-product-id="@Model.Id" data-stock="@Model.StockQuantity" disabled="@outOfStock">
-            @(outOfStock ? "Sold out" : "Add to cart")
-        </button>
+        @if (Model.HasSizes && !outOfStock)
+        {
+            <a class="btn btn-primary pc-add" href="/Products/Details/@Model.Slug">Choose size</a>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary pc-add add-to-cart"
+                    data-product-id="@Model.Id" data-stock="@Model.StockQuantity" disabled="@outOfStock">
+                @(outOfStock ? "Sold out" : "Add to cart")
+            </button>
+        }
     </div>
 </article>

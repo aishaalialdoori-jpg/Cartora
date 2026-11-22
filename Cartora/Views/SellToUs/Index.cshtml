@@ -1,0 +1,91 @@
+﻿@model SellRequestFormViewModel
+@{
+    ViewData["Title"] = "Sell to us";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+}
+
+<div class="container auth-wrap">
+    <div class="auth-card auth-card-wide">
+        <h1>Sell to us</h1>
+        <p class="auth-sub">Have something you no longer need? Tell us about it and add a few photos. We will email you an offer or an answer.</p>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <p class="auth-sub"><a href="/Account/Login?returnUrl=%2Fsell-to-us">Log in</a> or <a href="/Account/Register">create an account</a> first if you want to follow your request under My account.</p>
+        }
+
+        <form method="post" action="/sell-to-us" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="form-errors"></div>
+
+            <div class="field">
+                <label asp-for="ItemName"></label>
+                <input asp-for="ItemName" class="input" maxlength="200" required />
+                <span asp-validation-for="ItemName" class="field-error"></span>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="Brand">Brand (optional)</label>
+                    <input asp-for="Brand" class="input" maxlength="100" />
+                </div>
+                <div class="field">
+                    <label asp-for="Condition">Condition</label>
+                    <select asp-for="Condition" class="input">
+                        <option value="New" selected="@(Model.Condition == "New")">New with tags</option>
+                        <option value="Like new" selected="@(Model.Condition == "Like new")">Like new</option>
+                        <option value="Good" selected="@(Model.Condition == "Good")">Good</option>
+                        <option value="Fair" selected="@(Model.Condition == "Fair")">Fair</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description" class="input" rows="4" maxlength="2000" placeholder="Size, material, age, any marks or faults"></textarea>
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="AskingPrice">Your asking price (@Store.Value.Currency, optional)</label>
+                <input asp-for="AskingPrice" type="number" step="0.01" min="0.01" class="input" />
+                <span asp-validation-for="AskingPrice" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label for="photos">Photos (up to 4, JPG, PNG or WEBP, 3 MB each)</label>
+                <input type="file" id="photos" name="Photos" accept="image/jpeg,image/png,image/webp" multiple />
+                <span asp-validation-for="Photos" class="field-error"></span>
+            </div>
+
+            <h2 class="form-sub">Your details</h2>
+
+            <div class="field">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" class="input" autocomplete="name" required />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="Email"></label>
+                    <input asp-for="Email" type="email" class="input" autocomplete="email" required />
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Phone"></label>
+                    <input asp-for="Phone" type="tel" class="input" autocomplete="tel" required />
+                    <span asp-validation-for="Phone" class="field-error"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Send request</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

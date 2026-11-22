@@ -1,4 +1,5 @@
 ﻿/* ---------- product card ---------- */
+
 .product-card {
     display: flex;
     flex-direction: column;
@@ -19,7 +20,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: opacity .35s ease, transform .35s ease;
 }
 
 .pc-img-2 {
@@ -31,7 +31,6 @@
 }
 
 .product-card:hover .pc-img {
-    transform: scale(1.04);
 }
 
 .pc-badges {
@@ -105,11 +104,11 @@
         opacity: .5;
         cursor: not-allowed;
         transform: none;
-        box-shadow: none;
     }
 
-/* ---------- section headings ---------- */
-.section-head {
+
+
+/* ---------- section headings ---------- */ .section-head {
     display: flex;
     justify-content: space-between;
     align-items: end;
@@ -122,8 +121,9 @@
         margin: 0;
     }
 
-/* ---------- promo tiles ---------- */
-.promos {
+
+
+/* ---------- promo tiles ---------- */ .promos {
     display: grid;
     gap: var(--gap);
     grid-template-columns: 1fr;
@@ -142,14 +142,11 @@
     gap: .3rem;
     min-height: 140px;
     padding: 1.4rem 1.6rem;
-    border-radius: var(--radius);
+    border-radius: 2px;
     color: var(--navy);
-    box-shadow: var(--shadow);
-    transition: transform .15s ease;
 }
 
     .promo:hover {
-        transform: translateY(-3px);
         text-decoration: none;
     }
 
@@ -162,19 +159,20 @@
     }
 
 .promo-coral {
-    background: linear-gradient(135deg, var(--coral), #ff8a5c);
+    background: var(--coral);
 }
 
 .promo-teal {
-    background: linear-gradient(135deg, var(--teal), #6fe3d8);
+    background: var(--line);
 }
 
 .promo-sun {
-    background: linear-gradient(135deg, var(--sun), #ffe08a);
+    background: var(--sun);
 }
 
-/* ---------- category tiles with pictures ---------- */
-.cat-tile {
+
+
+/* ---------- category tiles with pictures ---------- */ .cat-tile {
     position: relative;
     display: block;
     aspect-ratio: 4 / 3;
@@ -187,18 +185,16 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: transform .4s ease;
     }
 
     .cat-tile:hover img {
-        transform: scale(1.06);
     }
 
     .cat-tile::after {
         content: "";
         position: absolute;
         inset: 0;
-        background: linear-gradient(to top, rgba(20,33,61,.78), rgba(20,33,61,0) 60%);
+        background: rgba(69, 63, 60, .32);
     }
 
     .cat-tile:hover {
@@ -224,8 +220,9 @@
         opacity: .9;
     }
 
-/* ---------- tabs ---------- */
-.tabs {
+
+
+/* ---------- tabs ---------- */ .tabs {
     display: flex;
     gap: .5rem;
     flex-wrap: wrap;
@@ -235,25 +232,24 @@
     border: 0;
     cursor: pointer;
     padding: .5rem 1.1rem;
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--white);
     color: var(--navy);
     font: 600 .95rem var(--font-body);
-    box-shadow: inset 0 0 0 2px var(--line);
 }
 
     .tab-btn.active {
         background: var(--navy);
         color: var(--white);
-        box-shadow: none;
     }
 
 .tab-panel[hidden] {
     display: none;
 }
 
-/* ---------- brands ---------- */
-.brands {
+
+
+/* ---------- brands ---------- */ .brands {
     display: flex;
     gap: .6rem;
     flex-wrap: wrap;
@@ -261,11 +257,10 @@
 
 .brand-chip {
     padding: .55rem 1.2rem;
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--white);
     color: var(--navy);
     font-weight: 600;
-    box-shadow: var(--shadow);
 }
 
     .brand-chip:hover {
@@ -273,8 +268,9 @@
         text-decoration: none;
     }
 
-/* ---------- trust row ---------- */
-.trust {
+
+
+/* ---------- trust row ---------- */ .trust {
     display: grid;
     gap: var(--gap);
     grid-template-columns: repeat(2, 1fr);
@@ -288,9 +284,8 @@
 
 .trust-item {
     background: var(--white);
-    border-radius: var(--radius);
+    border-radius: 2px;
     padding: 1.1rem;
-    box-shadow: var(--shadow);
     text-align: center;
 }
 
@@ -308,8 +303,9 @@
         font-size: .85rem;
     }
 
-/* ---------- shop page ---------- */
-.shop-layout {
+
+
+/* ---------- shop page ---------- */ .shop-layout {
     display: grid;
     gap: 1.5rem;
     grid-template-columns: 1fr;
@@ -325,8 +321,7 @@
 
 .filters-box {
     background: var(--white);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-radius: 2px;
     padding: 1rem 1.1rem;
 }
 
@@ -358,18 +353,15 @@
         color: var(--navy);
     }
 
-    .field input[type="search"], .field input[type="number"], .field select {
+    .field input[type="search"],
+    .field input[type="number"],
+    .field select {
         padding: .6rem .8rem;
         border: 2px solid var(--line);
-        border-radius: 12px;
+        border-radius: 2px;
         font: 1rem var(--font-body);
         background: var(--white);
     }
-
-        .field input:focus, .field select:focus {
-            outline: none;
-            border-color: var(--teal);
-        }
 
 .field-row {
     display: grid;
@@ -415,8 +407,7 @@
     text-align: center;
     padding: 3rem 1rem;
     background: var(--white);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-radius: 2px;
 }
 
 .pager {

@@ -1,6 +1,16 @@
 ﻿@model ProfileViewModel
 @{
     ViewData["Title"] = "My account";
+
+    string NextStep(SellRequest r) => r.Status switch
+    {
+        SellRequestStatus.New => "We received your request. Our team will review it soon.",
+        SellRequestStatus.Reviewing => "Our team is looking at your item. We will send you an answer shortly.",
+        SellRequestStatus.Offered => "We made you an offer. To accept it, reply to our email or contact us (see the Contact page).",
+        SellRequestStatus.Accepted => "Your item is accepted. Our team will contact you by email or phone to arrange collection and payment.",
+        SellRequestStatus.Declined => "We are sorry, we cannot take this item.",
+        _ => ""
+    };
 }
 
 @section Styles {
@@ -62,5 +72,74 @@
                 </form>
             </div>
         </aside>
+
+        @if (User.IsInRole("Seller"))
+        {
+            <section class="account-card account-wide">
+                <h2>Selling on @Store.Value.StoreName</h2>
+                <p class="panel-note">Your seller account is approved. This is how to put a product in the shop:</p>
+                <ol class="step-list">
+                    <li>Open <strong>My products</strong> (top right of every page, or the button below).</li>
+                    <li>Click <strong>Add a product</strong>. Fill in the name, category, price, material, sizes with stock, and add photos (JPG, PNG or WEBP, under 3 MB each).</li>
+                    <li>Save. The product shows <strong>Waiting for approval</strong> while our team checks it.</li>
+                    <li>Once approved, it appears in the shop under its category. You can edit it, change the stock or hide it at any time.</li>
+                    <li>When someone orders it, the order appears under <strong>Orders to ship</strong>.</li>
+                </ol>
+                <p><a class="btn btn-primary" href="/Seller/Products" style="width:auto;">Go to My products</a></p>
+            </section>
+        }
+        else if (Model.AccountType == "Seller")
+        {
+            <section class="account-card account-wide">
+                <h2>Seller account</h2>
+                <p class="panel-note">Your seller account is waiting for approval from our team. We will email you when it is switched on. After that, My products appears at the top of the page and you can add your products.</p>
+            </section>
+        }
+
+        @if (User.IsInRole("BusinessBuyer"))
+        {
+            <section class="account-card account-wide">
+                <h2>Business account</h2>
+                <p class="panel-note">Your business account is approved. Products with a wholesale price show it automatically when you add the minimum quantity to your cart.</p>
+            </section>
+        }
+        else if (Model.AccountType == "BusinessBuyer")
+        {
+            <section class="account-card account-wide">
+                <h2>Business account</h2>
+                <p class="panel-note">Your business account is waiting for approval from our team. We will email you when it is switched on.</p>
+            </section>
+        }
+
+        <section class="account-card account-wide">
+            <h2>Items you offered to us</h2>
+            @if (!Model.SellRequests.Any())
+            {
+                <p class="panel-note">Nothing yet. Have something to sell? <a href="/sell-to-us">Sell to us</a>. Log in first, so your answer shows here.</p>
+            }
+            else
+            {
+                <ul class="req-list">
+                    @foreach (var r in Model.SellRequests)
+                    {
+                        <li class="req-item">
+                            <header>
+                                <strong>@r.ItemName</strong>
+                                <span>@r.Status &middot; sent @r.CreatedAt.ToString("d MMM yyyy")</span>
+                            </header>
+                            <p>@NextStep(r)</p>
+                            @if (r.OfferedPrice.HasValue)
+                            {
+                                <p><strong>Our offer:</strong> @Store.Value.Format(r.OfferedPrice.Value)</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(r.AdminNote))
+                            {
+                                <p><strong>Message from us:</strong> @r.AdminNote</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
     </div>
 </div>

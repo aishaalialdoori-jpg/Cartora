@@ -31,10 +31,10 @@ namespace Cartora.ViewComponents
 
             var now = DateTime.UtcNow;
 
-            // The newest active welcome code that hasn't expired or run out of uses
+            // The newest active first-order code that hasn't expired or run out of uses
             var code = await _db.DiscountCodes
                 .AsNoTracking()
-                .Where(d => d.IsWelcomeCode
+                .Where(d => d.FirstOrderOnly && d.IsPublic
                          && d.IsActive
                          && (d.ExpiresAt == null || d.ExpiresAt > now)
                          && (d.MaxUses == null || d.TimesUsed < d.MaxUses))

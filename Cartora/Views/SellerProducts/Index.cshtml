@@ -1,0 +1,60 @@
+﻿@model List<Product>
+@{
+    ViewData["Title"] = "My products";
+}
+
+<div class="container page-content">
+    <h1>My products</h1>
+
+    @if (TempData["Saved"] is string saved)
+    {
+        <div class="flash" role="status">@saved</div>
+    }
+
+    <div class="account-card" style="margin-bottom:1.2rem;">
+        <h2>How to put a product in the shop</h2>
+        <ol class="step-list">
+            <li>Click <strong>Add a product</strong> below.</li>
+            <li>Fill in the name, category, price, material, sizes with stock, and add photos (JPG, PNG or WEBP, under 3 MB each).</li>
+            <li>Save. The product shows <strong>Waiting for approval</strong> in the table until our team checks it.</li>
+            <li>Once approved, it appears in the shop under its category. Use <strong>Edit</strong> to change it, or <strong>Hide</strong> to take it off the shop.</li>
+            <li>When someone orders it, the order is listed under <strong>Orders to ship</strong>.</li>
+        </ol>
+    </div>
+
+    <p>
+        <a class="btn btn-primary" href="/Seller/Products/Create">Add a product</a>
+        <a class="btn btn-outline" href="/Seller/Products/Orders">Orders to ship</a>
+    </p>
+
+    @if (!Model.Any())
+    {
+        <p>You have not listed anything yet. Click <strong>Add a product</strong> to list your first one.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="a-table">
+                <thead><tr><th>Product</th><th class="num">Price</th><th class="num">Stock</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td>@p.Name</td>
+                            <td class="num">@Store.Value.Format(p.Price)</td>
+                            <td class="num">@p.StockQuantity</td>
+                            <td>@(!p.IsApproved ? "Waiting for approval" : p.IsActive ? "Shown in the store" : "Hidden")</td>
+                            <td>
+                                <a class="btn btn-outline btn-sm" href="/Seller/Products/Edit/@p.Id">Edit</a>
+                                <form method="post" action="/Seller/Products/Toggle/@p.Id" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline btn-sm">@(p.IsActive ? "Hide" : "Show")</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

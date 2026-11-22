@@ -27,26 +27,29 @@
 }
 
 :root {
-    /* colors */
-    --coral: #FF5A36;
-    --coral-deep: #C8340F;
-    --navy: #14213D;
-    --teal: #12C2B3;
-    --sun: #FFC93C;
-    --cloud: #F7F8FC;
-    --ink: #1B1F2A;
-    --muted: #5B6275;
-    --line: #E3E6F0;
-    --success: #2BB673;
-    --danger: #E5484D;
+    /* The Cartora palette: five colours plus white. Change a colour here and the whole site follows. */
+    --ink: #453F3C; /* main text, buttons, headings */
+    --muted: #6B625C; /* secondary text */
+    --granite: #736B63; /* positive / confirmed states */
+    --stone: #878888; /* quiet details */
+    --line: #CBCDD1; /* borders and light panels */
     --white: #FFFFFF;
+    /* Old names, kept so every page keeps working. They all point at the palette now. */
+    --coral: var(--ink);
+    --coral-deep: var(--ink);
+    --navy: var(--ink);
+    --teal: var(--stone);
+    --sun: var(--line);
+    --cloud: var(--white);
+    --success: var(--granite);
+    --danger: var(--muted);
     /* type */
     --font-head: "Poppins", Arial, sans-serif;
     --font-body: "Inter", Arial, sans-serif;
-    /* shape and space */
-    --radius: 16px;
-    --shadow: 0 6px 20px rgba(20, 33, 61, 0.10);
-    --shadow-lg: 0 14px 34px rgba(20, 33, 61, 0.18);
+    /* shape and space: flat, square, editorial */
+    --radius: 2px;
+    --shadow: none;
+    --shadow-lg: none;
     --gap: 1rem;
     --container: 1200px;
 }

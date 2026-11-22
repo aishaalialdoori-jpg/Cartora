@@ -1,27 +1,17 @@
 ﻿@model List<DiscountCode>
 @{
     ViewData["Title"] = "Discount codes";
-    var welcome = Model.FirstOrDefault(d => d.IsWelcomeCode);
-}
-
-@if (welcome == null)
-{
-    <div class="note">No welcome code is chosen, so the first-visit pop-up and the coral top bar are hidden. Click <strong>Make welcome code</strong> next to a code to show it to new visitors.</div>
-}
-else
-{
-    <div class="note good">The first-visit pop-up and top bar currently show <strong>@welcome.Code</strong> (@DiscountDisplay.Describe(welcome, Store.Value)).</div>
 }
 
 <section class="a-card">
     <div class="a-head">
         <h2>@Model.Count code@(Model.Count == 1 ? "" : "s")</h2>
-        <a class="btn btn-primary btn-sm" href="/Admin/Discounts/Create">+ New code</a>
+        <a class="btn btn-primary btn-sm" href="/Admin/Discounts/Create">New code</a>
     </div>
 
     @if (!Model.Any())
     {
-        <p class="hint">No codes yet. Create one and shoppers can use it at checkout.</p>
+        <p class="hint">No codes yet. Create one and customers can use it at checkout.</p>
     }
     else
     {
@@ -37,7 +27,9 @@ else
                         <tr>
                             <td>
                                 <span class="code-cell">@d.Code</span>
-                                @if (d.IsWelcomeCode) { <span class="badge-welcome">Welcome</span> }
+                                @if (d.FirstOrderOnly) { <span class="tag">First order</span> }
+                                @if (d.MaxUsesPerCustomer == 1) { <span class="tag">One per customer</span> }
+                                @if (!d.IsPublic) { <span class="tag">Private</span> }
                                 @if (!string.IsNullOrEmpty(d.Description)) { <div class="sub">@d.Description</div> }
                             </td>
                             <td><strong>@DiscountDisplay.Describe(d, Store.Value)</strong></td>
@@ -53,21 +45,6 @@ else
                                         @Html.AntiForgeryToken()
                                         <button type="submit" class="btn btn-outline btn-sm">@(d.IsActive ? "Switch off" : "Switch on")</button>
                                     </form>
-
-                                    @if (d.IsWelcomeCode)
-                                    {
-                                        <form class="inline-form" method="post" action="/Admin/Discounts/NoWelcome/@d.Id">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-outline btn-sm">Not welcome code</button>
-                                        </form>
-                                    }
-                                    else
-                                    {
-                                        <form class="inline-form" method="post" action="/Admin/Discounts/Welcome/@d.Id">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-teal btn-sm">Make welcome code</button>
-                                        </form>
-                                    }
 
                                     <form class="inline-form" method="post" action="/Admin/Discounts/Delete/@d.Id"
                                           data-confirm="Delete the code @d.Code?">

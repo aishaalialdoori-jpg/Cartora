@@ -11,8 +11,7 @@
 
 <div class="container checkout-page">
     <div class="thanks">
-        <div class="ico" aria-hidden="true">&#127881;</div>
-        <h1>Thank you, @Model.CustomerName.Split(' ')[0]!</h1>
+        <h1>Thank you, @Model.CustomerName.Split(' ')[0]</h1>
         <p>Your order <strong>@Model.OrderNumber</strong> has been placed.
            We sent the details to <strong>@Model.Email</strong>.</p>
 
@@ -38,7 +37,7 @@
                 <li>
                     <img src="@(item.ImagePath ?? "/images/placeholder.svg")" alt="" loading="lazy"
                          onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
-                    <span class="rl-name">@item.ProductName <small>x @item.Quantity</small></span>
+                    <span class="rl-name">@item.ProductName <small>@(string.IsNullOrEmpty(item.Size) ? "" : "Size " + item.Size + "  |  ")x @item.Quantity</small></span>
                     <span class="rl-price">@Store.Value.Format(item.UnitPrice * item.Quantity)</span>
                 </li>
             }
@@ -60,7 +59,7 @@
 
         <div class="thanks-actions">
            <a class="btn btn-primary" target="_blank" rel="noopener"
-               href="/Orders/Receipt/@Model.OrderNumber?t=@Model.AccessToken">View &amp; print receipt</a>
+               href="/Orders/Receipt/@Model.OrderNumber?t=@Model.AccessToken">View and print receipt</a>
             <a class="btn btn-outline" href="/Products">Continue shopping</a>
         </div>
     </div>
@@ -68,8 +67,7 @@
 
 @section Scripts {
     <script>
-        // The order is placed: empty the cart and remember that the welcome offer is used up
+        // The order is placed: empty the cart
         if (window.Cartora) { Cartora.clear(); }
-        try { localStorage.setItem('cartora_welcome_used', '1'); } catch (e) { }
     </script>
 }

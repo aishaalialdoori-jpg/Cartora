@@ -2,6 +2,7 @@
 @{
     var heading = !string.IsNullOrWhiteSpace(Model.CategoryName) ? Model.CategoryName
                 : !string.IsNullOrWhiteSpace(Model.Query) ? $"Results for \"{Model.Query}\""
+                : !string.IsNullOrWhiteSpace(Model.Brand) ? Model.Brand
                 : Model.OnSale ? "Deals"
                 : "All products";
     ViewData["Title"] = heading;
@@ -13,6 +14,9 @@
     {
         q = Model.Query,
         category = Model.Category,
+        brand = Model.Brand,
+        size = Model.Size,
+        material = Model.Material,
         sort = Model.Sort == "featured" ? null : Model.Sort,
         min = Model.MinPrice,
         max = Model.MaxPrice,
@@ -25,12 +29,12 @@
 
     <aside>
         <details class="filters-box" id="filters">
-            <summary>Filters &amp; sorting</summary>
+            <summary>Filters and sorting</summary>
 
             <form method="get" action="/Products">
                 <div class="field">
                     <label for="q">Search</label>
-                    <input type="search" id="q" name="q" value="@Model.Query" placeholder="Name, brand..." />
+                    <input type="search" id="q" name="q" value="@Model.Query" placeholder="Name or brand" />
                 </div>
 
                 <div class="field">
@@ -43,6 +47,48 @@
                         }
                     </select>
                 </div>
+
+                @if (Model.Brands.Any())
+                {
+                    <div class="field">
+                        <label for="brand">Brand</label>
+                        <select id="brand" name="brand">
+                            <option value="">All brands</option>
+                            @foreach (var b in Model.Brands)
+                            {
+                                <option value="@b" selected="@(Model.Brand == b)">@b</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                @if (Model.SizeOptions.Any())
+                {
+                    <div class="field">
+                        <label for="size">Size</label>
+                        <select id="size" name="size">
+                            <option value="">Any size</option>
+                            @foreach (var sz in Model.SizeOptions)
+                            {
+                                <option value="@sz" selected="@(Model.Size == sz)">@sz</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                @if (Model.Materials.Any())
+                {
+                    <div class="field">
+                        <label for="material">Material</label>
+                        <select id="material" name="material">
+                            <option value="">Any material</option>
+                            @foreach (var m in Model.Materials)
+                            {
+                                <option value="@m" selected="@(Model.Material == m)">@m</option>
+                            }
+                        </select>
+                    </div>
+                }
 
                 <div class="field">
                     <label>Price (@Store.Value.Currency)</label>
@@ -102,9 +148,9 @@
             @if (Model.TotalPages > 1)
             {
                 <nav class="pager" aria-label="Pages">
-                    <a class="btn btn-outline @(Model.Page <= 1 ? "disabled" : "")" href="@PageUrl(Model.Page - 1)">&larr; Previous</a>
+                    <a class="btn btn-outline @(Model.Page <= 1 ? "disabled" : "")" href="@PageUrl(Model.Page - 1)">Previous</a>
                     <span class="current">Page @Model.Page of @Model.TotalPages</span>
-                    <a class="btn btn-outline @(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@PageUrl(Model.Page + 1)">Next &rarr;</a>
+                    <a class="btn btn-outline @(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@PageUrl(Model.Page + 1)">Next</a>
                 </nav>
             }
         }

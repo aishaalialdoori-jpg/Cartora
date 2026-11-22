@@ -46,7 +46,7 @@ namespace Cartora.Controllers
             paths.AddRange(categories.Select(s => $"/Products?category={Uri.EscapeDataString(s)}"));
 
             var products = await _db.Products.AsNoTracking()
-                .Where(p => p.IsActive).Select(p => p.Slug).ToListAsync();
+                .Where(p => p.IsActive && p.IsApproved).Select(p => p.Slug).ToListAsync();
             paths.AddRange(products.Select(s => $"/Products/Details/{Uri.EscapeDataString(s)}"));
 
             var doc = new XDocument(

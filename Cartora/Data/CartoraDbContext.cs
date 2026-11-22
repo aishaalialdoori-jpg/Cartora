@@ -1,4 +1,5 @@
 ﻿using Cartora.Models;
+using MailKit;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,9 +15,13 @@ namespace Cartora.Data
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
         public DbSet<ProductImage> ProductImages { get; set; }
+        public DbSet<ProductSize> ProductSizes { get; set; }
         public DbSet<DiscountCode> DiscountCodes { get; set; }
+        public DbSet<DiscountRedemption> DiscountRedemptions { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
+        public DbSet<SiteSetting> SiteSettings { get; set; }
+        public DbSet<SellRequest> SellRequests { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -34,6 +39,20 @@ namespace Cartora.Data
                 .HasOne(i => i.Product)
                 .WithMany(p => p.Images)
                 .HasForeignKey(i => i.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Deleting a product also deletes its sizes.
+            builder.Entity<ProductSize>()
+                .HasOne(s => s.Product)
+                .WithMany(p => p.Sizes)
+                .HasForeignKey(s => s.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Deleting a discount code also deletes its usage records.
+            builder.Entity<DiscountRedemption>()
+                .HasOne(r => r.DiscountCode)
+                .WithMany(d => d.Redemptions)
+                .HasForeignKey(r => r.DiscountCodeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // Deleting an order also deletes its line items.
@@ -63,11 +82,17 @@ namespace Cartora.Data
             builder.Entity<Product>().HasIndex(p => p.Slug).IsUnique();
             builder.Entity<DiscountCode>().HasIndex(d => d.Code).IsUnique();
             builder.Entity<Order>().HasIndex(o => o.OrderNumber).IsUnique();
+            // A product cannot have the same size twice
+            builder.Entity<ProductSize>().HasIndex(s => new { s.ProductId, s.Name }).IsUnique();
             // Speed: the admin and the store filter and sort on these
             builder.Entity<Order>().HasIndex(o => o.CreatedAt);
             builder.Entity<Order>().HasIndex(o => o.Email);
             builder.Entity<Order>().HasIndex(o => o.PaymentReference);
             builder.Entity<Product>().HasIndex(p => new { p.IsActive, p.CategoryId });
+            builder.Entity<DiscountRedemption>().HasIndex(r => new { r.DiscountCodeId, r.Email });
+            builder.Entity<DiscountRedemption>().HasIndex(r => new { r.DiscountCodeId, r.ApplicationUserId });
+            builder.Entity<Product>().HasIndex(p => p.SellerId);
+            builder.Entity<SellRequest>().HasIndex(r => r.CreatedAt);
         }
     }
 }

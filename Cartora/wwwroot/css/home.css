@@ -36,9 +36,8 @@
 .blob {
     width: min(80vw, 380px);
     aspect-ratio: 1;
-    background: linear-gradient(135deg, var(--coral), var(--sun) 55%, var(--teal));
-    border-radius: 42% 58% 55% 45% / 48% 42% 58% 52%;
-    box-shadow: var(--shadow-lg);
+    background: var(--coral);
+    border-radius: 2px;
 }
 
 section.block {
@@ -51,12 +50,10 @@ section.block {
     min-height: 110px;
     font: 700 1.1rem var(--font-head);
     color: var(--navy);
-    background: linear-gradient(135deg, #fff, #ffece7);
-    transition: transform .15s ease;
+    background: #FFFFFF;
 }
 
     .cat:hover {
-        transform: translateY(-4px);
         text-decoration: none;
     }
 
@@ -67,7 +64,7 @@ section.block {
 
     .product .ph {
         aspect-ratio: 1;
-        background: linear-gradient(135deg, #e9ecf6, #f7f8fc);
+        background: #CBCDD1;
         margin-bottom: .8rem;
     }
 

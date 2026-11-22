@@ -27,8 +27,7 @@ namespace Cartora.Controllers
         {
             var codes = await _db.DiscountCodes
                 .AsNoTracking()
-                .OrderByDescending(d => d.IsWelcomeCode)
-                .ThenByDescending(d => d.CreatedAt)
+                .OrderByDescending(d => d.CreatedAt)
                 .ToListAsync();
 
             return View(codes);
@@ -54,12 +53,10 @@ namespace Cartora.Controllers
             var entity = new DiscountCode { CreatedAt = DateTime.UtcNow };
             Apply(entity, vm, code);
 
-            if (vm.IsWelcomeCode) await ClearOtherWelcomeCodesAsync(null);
-
             _db.DiscountCodes.Add(entity);
             await _db.SaveChangesAsync();
 
-            TempData["Flash"] = $"Code {entity.Code} was created. Shoppers can use it at checkout right now.";
+            TempData["Flash"] = $"Code {entity.Code} was created. Customers can use it right now.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -97,8 +94,6 @@ namespace Cartora.Controllers
             var oldCode = entity.Code;
             Apply(entity, vm, code);
 
-            if (vm.IsWelcomeCode) await ClearOtherWelcomeCodesAsync(id);
-
             // Orders remember the code text, so keep their history pointing at the new name
             if (!string.Equals(oldCode, code, StringComparison.Ordinal))
             {
@@ -127,39 +122,6 @@ namespace Cartora.Controllers
             await _db.SaveChangesAsync();
 
             TempData["Flash"] = d.IsActive ? $"Code {d.Code} is switched on." : $"Code {d.Code} is switched off.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        // ---------------------------------------------------------------
-        // CHOOSE THE WELCOME CODE (first-visit pop-up and top bar)
-        // ---------------------------------------------------------------
-        [HttpPost("Welcome/{id:int}")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Welcome(int id)
-        {
-            var d = await _db.DiscountCodes.FirstOrDefaultAsync(x => x.Id == id);
-            if (d == null) return NotFound();
-
-            await ClearOtherWelcomeCodesAsync(id);
-            d.IsWelcomeCode = true;
-            d.IsActive = true;
-            await _db.SaveChangesAsync();
-
-            TempData["Flash"] = $"{d.Code} is now the welcome code shown in the first-visit pop-up and the top bar.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        [HttpPost("NoWelcome/{id:int}")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> NoWelcome(int id)
-        {
-            var d = await _db.DiscountCodes.FirstOrDefaultAsync(x => x.Id == id);
-            if (d == null) return NotFound();
-
-            d.IsWelcomeCode = false;
-            await _db.SaveChangesAsync();
-
-            TempData["Flash"] = $"{d.Code} is no longer the welcome code. The pop-up and top bar are hidden until you choose another one.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -210,16 +172,9 @@ namespace Cartora.Controllers
             // The code works until the end of the chosen day (UTC)
             d.ExpiresAt = vm.ExpiresOn.HasValue ? vm.ExpiresOn.Value.Date.AddDays(1).AddSeconds(-1) : null;
             d.IsActive = vm.IsActive;
-            d.IsWelcomeCode = vm.IsWelcomeCode;
-        }
-
-        // Only one code at a time is "the welcome code"
-        private async Task ClearOtherWelcomeCodesAsync(int? keepId)
-        {
-            var others = await _db.DiscountCodes
-                .Where(d => d.IsWelcomeCode && d.Id != keepId)
-                .ToListAsync();
-            foreach (var o in others) o.IsWelcomeCode = false;
+            d.MaxUsesPerCustomer = vm.OncePerCustomer ? 1 : null;
+            d.FirstOrderOnly = vm.FirstOrderOnly;
+            d.IsPublic = vm.IsPublic;
         }
 
         private async Task<DiscountFormViewModel> ToFormAsync(DiscountCode d)
@@ -238,7 +193,9 @@ namespace Cartora.Controllers
                 MaxUses = d.MaxUses,
                 ExpiresOn = d.ExpiresAt?.Date,
                 IsActive = d.IsActive,
-                IsWelcomeCode = d.IsWelcomeCode,
+                OncePerCustomer = d.MaxUsesPerCustomer == 1,
+                FirstOrderOnly = d.FirstOrderOnly,
+                IsPublic = d.IsPublic,
                 TimesUsed = d.TimesUsed,
                 TotalDiscountGiven = await orders.SumAsync(o => (decimal?)o.DiscountAmount) ?? 0m,
                 RecentOrders = await orders.OrderByDescending(o => o.CreatedAt).Take(8).ToListAsync()

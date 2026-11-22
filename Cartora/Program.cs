@@ -29,7 +29,10 @@ builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection("Stor
 builder.Services.AddSingleton<Cartora.Services.ImageStorage>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<Cartora.Services.EmailService>();
+builder.Services.AddScoped<Cartora.Services.BuyerContext>();
+builder.Services.AddScoped<Cartora.Services.SiteSettingsService>();
 builder.Services.AddScoped<Cartora.Services.CheckoutService>();
+builder.Services.AddScoped<Cartora.Services.ProductEditor>();
 
 // Stripe (the key comes from User Secrets here, and from Azure settings online)
 var stripeKey = builder.Configuration["Stripe:SecretKey"];
@@ -68,6 +71,10 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;     // only sent over https
     options.Cookie.SameSite = SameSiteMode.Lax;
 });
+
+// Checks every minute whether a person's roles changed, so an approved seller or business buyer
+// sees the new menu without having to log out and in again
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
 
 // The cookie behind the anti-forgery tokens on every form
 builder.Services.AddAntiforgery(options =>
@@ -140,9 +147,10 @@ app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
 
 // Photos uploaded while the app is running (admin panel). MapStaticAssets only knows
 // files that existed when the app was built, so uploads are served from here.
-var uploadsPath = Path.Combine(app.Environment.WebRootPath, "uploads");
+var uploadsPath = Cartora.Services.UploadsLocation.Resolve(app.Environment, app.Configuration);
 Directory.CreateDirectory(Path.Combine(uploadsPath, "products"));
 Directory.CreateDirectory(Path.Combine(uploadsPath, "categories"));
+Directory.CreateDirectory(Path.Combine(uploadsPath, "sell-requests"));
 app.UseStaticFiles(new StaticFileOptions
 {
     RequestPath = "/uploads",

@@ -41,6 +41,7 @@ namespace Cartora.ViewModels
         public List<Order> Orders { get; set; } = new();
         public decimal Spent { get; set; }
         public bool Locked { get; set; }
+        public bool Approved { get; set; }
     }
 
     // ------------------------- DISCOUNT CODES -------------------------
@@ -74,11 +75,66 @@ namespace Cartora.ViewModels
         public DateTime? ExpiresOn { get; set; }
 
         public bool IsActive { get; set; } = true;
-        public bool IsWelcomeCode { get; set; }
+        [Display(Name = "One use per customer")]
+        public bool OncePerCustomer { get; set; }
+
+        [Display(Name = "First order only")]
+        public bool FirstOrderOnly { get; set; }
+
+        // Shown to customers in their cart
+        public bool IsPublic { get; set; } = true;
 
         // Shown on the edit page (not typed by the admin)
         public int TimesUsed { get; set; }
         public decimal TotalDiscountGiven { get; set; }
         public List<Order> RecentOrders { get; set; } = new();
+    }
+
+    // ------------------------- SELL TO US -------------------------
+    public class SellRequestFormViewModel
+    {
+        [Required(ErrorMessage = "Please enter your name.")]
+        [StringLength(150, MinimumLength = 2)]
+        [Display(Name = "Your name")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please enter your email.")]
+        [EmailAddress(ErrorMessage = "That does not look like a valid email address.")]
+        [StringLength(200)]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please enter your phone number.")]
+        [StringLength(30)]
+        public string Phone { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please tell us what you want to sell.")]
+        [StringLength(200)]
+        [Display(Name = "What are you selling?")]
+        public string ItemName { get; set; } = string.Empty;
+
+        [StringLength(100)]
+        public string? Brand { get; set; }
+
+        [Required]
+        [StringLength(40)]
+        public string Condition { get; set; } = "Good";
+
+        [StringLength(2000)]
+        [Display(Name = "Description")]
+        public string? Description { get; set; }
+
+        [Range(0.01, 10000000, ErrorMessage = "Please enter an amount above 0, or leave it empty.")]
+        [Display(Name = "Your asking price")]
+        public decimal? AskingPrice { get; set; }
+
+        public List<IFormFile>? Photos { get; set; }
+    }
+
+    public class AdminSellRequestViewModel
+    {
+        public SellRequest Request { get; set; } = null!;
+        public decimal? OfferedPrice { get; set; }
+        public string? AdminNote { get; set; }
+        public string? Status { get; set; }
     }
 }

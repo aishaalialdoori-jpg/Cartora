@@ -15,7 +15,7 @@
 }
 
 <div class="container orders-page">
-    <p><a href="/Orders">&larr; All orders</a></p>
+    <p><a href="/Orders">All orders</a></p>
 
     <div class="od-head">
         <div>
@@ -57,6 +57,7 @@
                             <img src="@(item.ImagePath ?? "/images/placeholder.svg")" alt="" loading="lazy"
                                  onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
                             <span class="nm">@item.ProductName
+                                @if (!string.IsNullOrEmpty(item.Size) || !string.IsNullOrEmpty(item.Material)) { <small>@(string.IsNullOrEmpty(item.Size) ? "" : "Size " + item.Size)@(string.IsNullOrEmpty(item.Material) ? "" : (string.IsNullOrEmpty(item.Size) ? "" : "  |  ") + item.Material)</small> }
                                 <small>@Store.Value.Format(item.UnitPrice) x @item.Quantity</small>
                             </span>
                             <span class="pr">@Store.Value.Format(item.UnitPrice * item.Quantity)</span>

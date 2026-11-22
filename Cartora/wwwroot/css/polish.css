@@ -2,16 +2,9 @@
     -webkit-text-size-adjust: 100%;
 }
 
-/* ---------- keyboard focus you can actually see (light and dark backgrounds) ---------- */
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
-textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-    outline: 3px solid var(--navy);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 6px var(--sun);
-}
 
-/* ---------- skip link: first thing a keyboard user can press ---------- */
-.skip-link {
+
+/* ---------- skip link: first thing a keyboard user can press ---------- */ .skip-link {
     position: absolute;
     left: -9999px;
     top: 0;
@@ -19,20 +12,13 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
     background: var(--navy);
     color: var(--white);
     padding: .8rem 1.2rem;
-    border-radius: 0 0 12px 0;
+    border-radius: 2px;
     font-weight: 700;
 }
 
-    .skip-link:focus {
-        left: 0;
-    }
 
-main:focus {
-    outline: none;
-}
 
-/* ---------- comfortable tap targets on phones (44 px is the usual minimum) ---------- */
-.icon-btn {
+/* ---------- comfortable tap targets on phones (44 px is the usual minimum) ---------- */ .icon-btn {
     min-width: 44px;
     min-height: 44px;
     display: inline-grid;
@@ -58,12 +44,19 @@ main:focus {
     min-height: 64px;
 }
 
-.link-btn, .logout-btn {
+.link-btn,
+.logout-btn {
     min-height: 32px;
 }
 
-/* ---------- long words and long product names never break the layout ---------- */
-.pc-title, .cl-name, .od-items .nm, .co-line .nm, .a-table .name, .a-table td {
+
+
+/* ---------- long words and long product names never break the layout ---------- */ .pc-title,
+.cl-name,
+.od-items .nm,
+.co-line .nm,
+.a-table .name,
+.a-table td {
     overflow-wrap: anywhere;
 }
 
@@ -71,8 +64,9 @@ table {
     max-width: 100%;
 }
 
-/* ---------- information pages ---------- */
-.page-content {
+
+
+/* ---------- information pages ---------- */ .page-content {
     max-width: 760px;
     padding: 2rem 0 3rem;
 }
@@ -86,7 +80,8 @@ table {
         margin-top: 1.8rem;
     }
 
-    .page-content ul, .page-content ol {
+    .page-content ul,
+    .page-content ol {
         padding-left: 1.3rem;
     }
 
@@ -95,9 +90,9 @@ table {
     }
 
 .draft-note {
-    background: #FFF8E1;
+    background: #FFFFFF;
     border-left: 6px solid var(--sun);
-    border-radius: 10px;
+    border-radius: 2px;
     padding: .7rem 1rem;
     font-size: .9rem;
     color: var(--ink);
@@ -105,8 +100,7 @@ table {
 
 .faq {
     background: var(--white);
-    border-radius: 14px;
-    box-shadow: var(--shadow);
+    border-radius: 2px;
     margin-bottom: .7rem;
 }
 
@@ -159,8 +153,9 @@ table {
         color: var(--navy);
     }
 
-/* ---------- small screens ---------- */
-@media (max-width: 380px) {
+
+
+/* ---------- small screens ---------- */ @media (max-width: 380px) {
     .container {
         width: min(100% - 1.2rem, var(--container));
     }

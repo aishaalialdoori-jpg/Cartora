@@ -1,0 +1,23 @@
+﻿@model ProductFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add a product" : "Edit product";
+    ViewData["BaseUrl"] = "/Seller/Products";
+    ViewData["IsAdmin"] = false;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/js/admin-product.js" asp-append-version="true"></script>
+}
+
+<div class="container page-content">
+    <h1>@ViewData["Title"]</h1>
+    @if (isNew)
+    {
+        <p>New products are checked by our team before they appear in the store.</p>
+    }
+    <partial name="_ProductForm" model="Model" view-data="ViewData" />
+</div>

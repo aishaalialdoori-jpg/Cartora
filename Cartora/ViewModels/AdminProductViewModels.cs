@@ -22,6 +22,18 @@ namespace Cartora.ViewModels
         public string? Alt { get; set; }
     }
 
+    // One size row on the product form, e.g. M with 12 in stock
+    public class SizeRow
+    {
+        [StringLength(20)]
+        public string? Name { get; set; }
+
+        [Range(0, 100000, ErrorMessage = "Stock must be 0 or more.")]
+        public int StockQuantity { get; set; }
+
+        public bool IsAvailable { get; set; } = true;
+    }
+
     public class ProductFormViewModel
     {
         public int Id { get; set; }
@@ -43,6 +55,10 @@ namespace Cartora.ViewModels
         [StringLength(100)]
         public string? Brand { get; set; }
 
+        [StringLength(100)]
+        [Display(Name = "Material")]
+        public string? Material { get; set; }
+
         [Range(0.01, 1000000, ErrorMessage = "Please enter a price above 0.")]
         public decimal Price { get; set; }
 
@@ -54,8 +70,25 @@ namespace Cartora.ViewModels
         [Display(Name = "Stock")]
         public int StockQuantity { get; set; }
 
+        // Wholesale price for approved business buyers (admin only)
+        [Range(0.01, 1000000, ErrorMessage = "Please enter an amount above 0, or leave it empty.")]
+        [Display(Name = "Wholesale price")]
+        public decimal? WholesalePrice { get; set; }
+
+        [Range(1, 100000, ErrorMessage = "Please enter 1 or more.")]
+        [Display(Name = "Wholesale minimum quantity")]
+        public int WholesaleMinQty { get; set; } = 1;
+
+        // True when the product is sold in sizes. Then the stock comes from the size rows.
+        public bool HasSizes { get; set; }
+        public List<SizeRow> Sizes { get; set; } = new();
+
         public bool IsActive { get; set; } = true;
         public bool IsFeatured { get; set; }
+
+        // Only filled when an admin looks at a seller's product
+        public string? SellerName { get; set; }
+        public bool IsApproved { get; set; } = true;
 
         [Range(1, int.MaxValue, ErrorMessage = "Please choose a category.")]
         [Display(Name = "Category")]

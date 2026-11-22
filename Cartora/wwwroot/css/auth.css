@@ -7,8 +7,7 @@
 .auth-card {
     width: min(100%, 460px);
     background: var(--white);
-    border-radius: 24px;
-    box-shadow: var(--shadow);
+    border-radius: 2px;
     padding: 2rem 1.7rem;
     border-top: 8px solid var(--coral);
 }
@@ -31,16 +30,11 @@
     width: 100%;
     padding: .75rem .9rem;
     border: 2px solid var(--line);
-    border-radius: 12px;
+    border-radius: 2px;
     font: 1rem var(--font-body);
     background: var(--white);
     color: var(--ink);
 }
-
-    .input:focus {
-        outline: none;
-        border-color: var(--teal);
-    }
 
     .input[readonly] {
         background: var(--cloud);
@@ -63,10 +57,10 @@
 }
 
 .form-errors {
-    background: #FDECEC;
+    background: #FFFFFF;
     border-left: 6px solid var(--danger);
-    color: #8a1f23;
-    border-radius: 10px;
+    color: #453F3C;
+    border-radius: 2px;
     padding: .7rem 1rem;
     margin-bottom: 1rem;
     font-size: .92rem;
@@ -82,10 +76,10 @@
     }
 
 .flash {
-    background: #E8F8F6;
+    background: #FFFFFF;
     border-left: 6px solid var(--teal);
     color: var(--navy);
-    border-radius: 10px;
+    border-radius: 2px;
     padding: .7rem 1rem;
     margin-bottom: 1rem;
     font-weight: 600;
@@ -112,8 +106,9 @@
     color: var(--navy);
 }
 
-/* account page */
-.account-grid {
+
+
+/* account page */ .account-grid {
     display: grid;
     gap: 1.2rem;
     grid-template-columns: 1fr;
@@ -128,8 +123,7 @@
 
 .account-card {
     background: var(--white);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-radius: 2px;
     padding: 1.4rem;
 }
 
@@ -166,8 +160,9 @@
     margin-top: 1rem;
 }
 
-/* header logout button looks like a link */
-.logout-form {
+
+
+/* header logout button looks like a link */ .logout-form {
     display: inline;
     margin: 0;
 }

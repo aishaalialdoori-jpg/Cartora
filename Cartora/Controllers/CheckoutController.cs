@@ -56,8 +56,11 @@ namespace Cartora.Controllers
         [EnableRateLimiting("checkout")]
         public async Task<IActionResult> ApplyCode([FromBody] ApplyCodeRequest req)
         {
-            var priced = await _checkout.PriceAsync(req.Lines);
-            var check = await _checkout.CheckCodeAsync(req.Code, priced.Subtotal, req.Email, _users.GetUserId(User));
+            var priced = await _checkout.PriceAsync(req.Lines, strict: false);
+            var userEmail = req.Email;
+            if (string.IsNullOrWhiteSpace(userEmail) && User.Identity?.IsAuthenticated == true)
+                userEmail = (await _users.GetUserAsync(User))?.Email;
+            var check = await _checkout.CheckCodeAsync(req.Code, priced.Subtotal, userEmail, _users.GetUserId(User));
 
             var discount = check.Valid ? check.Amount : 0m;
             var total = Math.Max(0m, priced.Subtotal - discount + priced.Shipping);

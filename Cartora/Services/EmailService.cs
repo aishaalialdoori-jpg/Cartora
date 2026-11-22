@@ -95,14 +95,14 @@ namespace Cartora.Services
                 };
 
                 var sb = new StringBuilder();
-                sb.Append("<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1B1F2A;\">");
-                sb.Append($"<div style=\"background:#14213D;color:#fff;padding:18px 22px;border-radius:14px 14px 0 0;font-size:22px;font-weight:bold;\">{E(_store.StoreName)}</div>");
-                sb.Append("<div style=\"border:1px solid #E3E6F0;border-top:0;padding:22px;border-radius:0 0 14px 14px;\">");
-                sb.Append($"<h2 style=\"margin:0 0 8px;color:#14213D;\">{E(headline)}</h2>");
+                sb.Append("<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#453F3C;\">");
+                sb.Append($"<div style=\"background:#453F3C;color:#fff;padding:18px 22px;border-radius:4px 4px 0 0;font-size:22px;font-weight:bold;\">{E(_store.StoreName)}</div>");
+                sb.Append("<div style=\"border:1px solid #CBCDD1;border-top:0;padding:22px;border-radius:0 0 4px 4px;\">");
+                sb.Append($"<h2 style=\"margin:0 0 8px;color:#453F3C;\">{E(headline)}</h2>");
                 sb.Append($"<p>Hi {E(order.CustomerName.Split(' ')[0])}, your order <strong>{E(order.OrderNumber)}</strong> is now <strong>{E(OrderDisplay.StatusLabel(order.Status).ToLowerInvariant())}</strong>.</p>");
                 sb.Append($"<p>{E(extra)}</p>");
                 if (receiptUrl != null)
-                    sb.Append($"<p style=\"margin:20px 0 0;\"><a href=\"{E(receiptUrl)}\" style=\"background:#FF5A36;color:#14213D;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold;display:inline-block;\">View your order</a></p>");
+                    sb.Append($"<p style=\"margin:20px 0 0;\"><a href=\"{E(receiptUrl)}\" style=\"background:#453F3C;color:#ffffff;padding:12px 22px;border-radius:4px;text-decoration:none;font-weight:bold;display:inline-block;\">View your order</a></p>");
                 sb.Append("</div></div>");
 
                 var text = $"Hi {order.CustomerName}, your order {order.OrderNumber} is now {OrderDisplay.StatusLabel(order.Status).ToLowerInvariant()}. {extra}"
@@ -117,6 +117,31 @@ namespace Cartora.Services
             catch (Exception ex)
             {
                 _log.LogWarning(ex, "Could not prepare the status email for {Order}", order.OrderNumber);
+            }
+        }
+
+        // A short plain message (used for "sell to us" notices)
+        public void QueueMessage(string to, string toName, string subject, string heading, string body)
+        {
+            if (!Enabled || string.IsNullOrWhiteSpace(to)) return;
+
+            try
+            {
+                var html = new StringBuilder();
+                html.Append("<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#453F3C;\">");
+                html.Append($"<div style=\"background:#453F3C;color:#fff;padding:18px 22px;border-radius:4px 4px 0 0;font-size:22px;font-weight:bold;\">{E(_store.StoreName)}</div>");
+                html.Append("<div style=\"border:1px solid #CBCDD1;border-top:0;padding:22px;border-radius:0 0 4px 4px;\">");
+                html.Append($"<h2 style=\"margin:0 0 8px;color:#453F3C;\">{E(heading)}</h2>");
+                foreach (var line in body.Split('\n'))
+                    html.Append($"<p style=\"margin:0 0 10px;\">{E(line)}</p>");
+                html.Append("</div></div>");
+
+                var htmlText = html.ToString();
+                _ = Task.Run(() => SendAsync(to, toName, subject, htmlText, heading + "\n\n" + body));
+            }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex, "Could not prepare an email to {To}", to);
             }
         }
 
@@ -167,10 +192,10 @@ namespace Cartora.Services
             var sb = new StringBuilder();
             var isCard = o.PaymentMethod == PaymentMethod.Card;
 
-            sb.Append("<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1B1F2A;\">");
-            sb.Append($"<div style=\"background:#14213D;color:#fff;padding:18px 22px;border-radius:14px 14px 0 0;font-size:22px;font-weight:bold;\">{E(_store.StoreName)}</div>");
-            sb.Append("<div style=\"border:1px solid #E3E6F0;border-top:0;padding:22px;border-radius:0 0 14px 14px;\">");
-            sb.Append($"<h2 style=\"margin:0 0 8px;color:#14213D;\">Thank you, {E(o.CustomerName.Split(' ')[0])}!</h2>");
+            sb.Append("<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#453F3C;\">");
+            sb.Append($"<div style=\"background:#453F3C;color:#fff;padding:18px 22px;border-radius:4px 4px 0 0;font-size:22px;font-weight:bold;\">{E(_store.StoreName)}</div>");
+            sb.Append("<div style=\"border:1px solid #CBCDD1;border-top:0;padding:22px;border-radius:0 0 4px 4px;\">");
+            sb.Append($"<h2 style=\"margin:0 0 8px;color:#453F3C;\">Thank you, {E(o.CustomerName.Split(' ')[0])}</h2>");
             sb.Append($"<p style=\"margin:0 0 14px;\">Your order <strong>{E(o.OrderNumber)}</strong> is in.");
             sb.Append(isCard
                 ? " Your card payment was received.</p>"
@@ -180,8 +205,8 @@ namespace Cartora.Services
             foreach (var item in o.Items)
             {
                 sb.Append("<tr>");
-                sb.Append($"<td style=\"padding:8px 0;border-bottom:1px solid #E3E6F0;\">{E(item.ProductName)} <span style=\"color:#5B6275;\">x {item.Quantity}</span></td>");
-                sb.Append($"<td style=\"padding:8px 0;border-bottom:1px solid #E3E6F0;text-align:right;\">{E(_store.Format(item.UnitPrice * item.Quantity))}</td>");
+                sb.Append($"<td style=\"padding:8px 0;border-bottom:1px solid #CBCDD1;\">{E(item.ProductName)}{(string.IsNullOrEmpty(item.Size) ? "" : " (size " + E(item.Size) + ")")} <span style=\"color:#6B625C;\">x {item.Quantity}</span></td>");
+                sb.Append($"<td style=\"padding:8px 0;border-bottom:1px solid #CBCDD1;text-align:right;\">{E(_store.Format(item.UnitPrice * item.Quantity))}</td>");
                 sb.Append("</tr>");
             }
             sb.Append("</table>");
@@ -198,10 +223,10 @@ namespace Cartora.Services
 
             if (receiptUrl != null)
             {
-                sb.Append($"<p style=\"margin:20px 0 0;\"><a href=\"{E(receiptUrl)}\" style=\"background:#FF5A36;color:#14213D;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold;display:inline-block;\">View and print your receipt</a></p>");
+                sb.Append($"<p style=\"margin:20px 0 0;\"><a href=\"{E(receiptUrl)}\" style=\"background:#453F3C;color:#ffffff;padding:12px 22px;border-radius:4px;text-decoration:none;font-weight:bold;display:inline-block;\">View and print your receipt</a></p>");
             }
 
-            sb.Append("<p style=\"color:#5B6275;font-size:12px;margin-top:22px;\">Keep this email as proof of purchase.</p>");
+            sb.Append("<p style=\"color:#6B625C;font-size:12px;margin-top:22px;\">Keep this email as proof of purchase.</p>");
             sb.Append("</div></div>");
             return sb.ToString();
         }
@@ -209,11 +234,11 @@ namespace Cartora.Services
         private string BuildText(Order o, string? receiptUrl)
         {
             var sb = new StringBuilder();
-            sb.AppendLine($"Thank you, {o.CustomerName}!");
+            sb.AppendLine($"Thank you, {o.CustomerName}.");
             sb.AppendLine($"Your order {o.OrderNumber} is in.");
             sb.AppendLine();
             foreach (var item in o.Items)
-                sb.AppendLine($"{item.ProductName} x {item.Quantity}: {_store.Format(item.UnitPrice * item.Quantity)}");
+                sb.AppendLine($"{item.ProductName}{(string.IsNullOrEmpty(item.Size) ? "" : " (size " + item.Size + ")")} x {item.Quantity}: {_store.Format(item.UnitPrice * item.Quantity)}");
             sb.AppendLine();
             sb.AppendLine($"Subtotal: {_store.Format(o.Subtotal)}");
             if (o.DiscountAmount > 0) sb.AppendLine($"Discount ({o.DiscountCodeUsed}): -{_store.Format(o.DiscountAmount)}");

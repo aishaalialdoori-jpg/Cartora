@@ -1,0 +1,33 @@
+﻿@model Dictionary<string, string>
+@{
+    ViewData["Title"] = "Store information";
+}
+
+<section class="a-card">
+    <p class="hint">Change the text below and press Save. It updates the Contact, Shipping, Returns and Terms pages straight away. You do not need to edit any code.</p>
+
+    <form method="post" action="/Admin/Settings">
+        @Html.AntiForgeryToken()
+
+        @foreach (var f in SiteSettingsService.Fields)
+        {
+            <div class="field">
+                <label for="@f.Key">@f.Label</label>
+                @if (f.Multiline)
+                {
+                    <textarea id="@f.Key" name="@f.Key" class="input" rows="4" maxlength="2000">@Model[f.Key]</textarea>
+                }
+                else
+                {
+                    <input id="@f.Key" name="@f.Key" class="input" maxlength="2000" value="@Model[f.Key]" />
+                }
+                <span class="hint">@f.Help</span>
+            </div>
+        }
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline" href="/Admin">Cancel</a>
+        </div>
+    </form>
+</section>

@@ -20,6 +20,11 @@
 
     ViewData["Title"] = p.Name;
 
+    var sizes = p.HasSizes ? p.Sizes.Where(sz => sz.IsAvailable).OrderBy(sz => sz.SortOrder).ToList() : new List<ProductSize>();
+    var returnDays = await Site.ReturnDaysAsync();
+    var vat = await Site.GetAsync(SiteSettingsService.VatStatement);
+    var shownPrice = Model.ShowWholesale ? p.WholesalePrice!.Value : p.Price;
+
     var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
     var description = string.IsNullOrWhiteSpace(p.Description) ? p.Name : p.Description!;
     var shortDescription = description.Length > 160 ? description.Substring(0, 157) + "..." : description;
@@ -86,8 +91,8 @@
 
                 @if (images.Count > 1)
                 {
-                    <button type="button" class="g-nav g-prev" id="gPrev" aria-label="Previous photo">&#10094;</button>
-                    <button type="button" class="g-nav g-next" id="gNext" aria-label="Next photo">&#10095;</button>
+                    <button type="button" class="g-nav g-prev" id="gPrev" aria-label="Previous photo">Prev</button>
+                    <button type="button" class="g-nav g-next" id="gNext" aria-label="Next photo">Next</button>
                     <span class="g-count" id="gCount">1 / @images.Count</span>
                 }
             </div>
@@ -114,7 +119,11 @@
             <h1 class="pd-title">@p.Name</h1>
 
             <div class="pd-price">
-                <span class="pd-now">@Store.Value.Format(p.Price)</span>
+                <span class="pd-now">@Store.Value.Format(shownPrice)</span>
+                @if (Model.ShowWholesale)
+                {
+                    <span class="pd-save">Wholesale price, minimum @p.WholesaleMinQty</span>
+                }
                 @if (onSale)
                 {
                     <span class="pd-old">@Store.Value.Format(p.OldPrice!.Value)</span>
@@ -140,6 +149,27 @@
                 <p class="pd-desc">@p.Description</p>
             }
 
+            @if (!string.IsNullOrEmpty(p.Material))
+            {
+                <p class="pd-material"><strong>Material:</strong> @p.Material</p>
+            }
+
+            @if (sizes.Count > 0 && !outOfStock)
+            {
+                <div class="size-picker" role="group" aria-label="Choose a size">
+                    <p class="size-label"><strong>Size</strong></p>
+                    <div class="size-options">
+                        @foreach (var sz in sizes)
+                        {
+                            var gone = sz.StockQuantity <= 0;
+                            <button type="button" class="size-btn" data-size="@sz.Name" data-stock="@sz.StockQuantity"
+                                    aria-pressed="false" disabled="@gone" title="@(gone ? "Sold out" : "")">@sz.Name</button>
+                        }
+                    </div>
+                    <p class="size-msg" id="sizeMsg" role="status"></p>
+                </div>
+            }
+
             <div class="buy-row">
                 @if (!outOfStock)
                 {
@@ -149,14 +179,17 @@
                         <button type="button" id="qtyPlus" aria-label="Increase quantity">+</button>
                     </div>
                 }
-            <button type="button" class="btn btn-primary add-to-cart" id="addToCartBtn"
-                data-product-id="@p.Id" data-stock="@p.StockQuantity" disabled="@outOfStock">
+                <button type="button" class="btn btn-primary add-to-cart" id="addToCartBtn"
+                        data-product-id="@p.Id" data-stock="@p.StockQuantity" data-has-sizes="@(sizes.Count > 0 ? "true" : "false")" disabled="@outOfStock">
                     @(outOfStock ? "Sold out" : "Add to cart")
+                </button>
+                <button type="button" class="btn btn-outline wish-btn-text wish-btn" data-product-id="@p.Id" aria-pressed="false">
+                    <partial name="_IconHeart" /> <span>Wishlist</span>
                 </button>
             </div>
 
             <p class="pd-meta">
-                @if (!string.IsNullOrEmpty(p.Sku)) { <span>SKU: <strong>@p.Sku</strong></span><span> &middot; </span> }
+                @if (!string.IsNullOrEmpty(p.Sku)) { <span>SKU: <strong>@p.Sku</strong></span><span> | </span> }
                 @if (p.Category != null) { <span>Category: <a href="/Products?category=@p.Category.Slug">@p.Category.Name</a></span> }
             </p>
 
@@ -171,13 +204,12 @@
                 <details>
                     <summary>Returns</summary>
                     <div class="inner">
-                        Changed your mind? Return unused items in their original packaging within 14 days.
-                        <em>(Sample text: edit this to match your real return policy.)</em>
+                        Changed your mind? Return unused items in their original packaging within @returnDays days. <a href="/returns">Read the returns policy</a>.
                     </div>
                 </details>
                 <details>
                     <summary>Payment</summary>
-                    <div class="inner">Pay by credit card or choose cash on delivery at checkout.</div>
+                    <div class="inner">Pay by credit card or choose cash on delivery at checkout. @vat</div>
                 </details>
             </div>
         </div>
@@ -200,19 +232,19 @@
 
 <!-- Sticky buy bar (shown on phones only) -->
 <div class="sticky-buy">
-    <span class="sb-price">@Store.Value.Format(p.Price)</span>
-    <button type="button" class="btn btn-primary add-to-cart" data-product-id="@p.Id" data-stock="@p.StockQuantity" disabled="@outOfStock">
+    <span class="sb-price">@Store.Value.Format(shownPrice)</span>
+    <button type="button" class="btn btn-primary add-to-cart" data-product-id="@p.Id" data-stock="@p.StockQuantity" data-has-sizes="@(sizes.Count > 0 ? "true" : "false")" disabled="@outOfStock">
         @(outOfStock ? "Sold out" : "Add to cart")
     </button>
 </div>
 
 <!-- Full-screen photo viewer -->
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
-    <button type="button" class="lb-close" id="lbClose" aria-label="Close">&times;</button>
+    <button type="button" class="lb-close" id="lbClose" aria-label="Close">Close</button>
     @if (images.Count > 1)
     {
-        <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">&#10094;</button>
-        <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Next photo">&#10095;</button>
+        <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">Prev</button>
+        <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Next photo">Next</button>
     }
     <img id="lbImage" src="@main.ImagePath" alt="" />
 </div>

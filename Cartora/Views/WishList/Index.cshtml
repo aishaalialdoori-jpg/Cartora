@@ -1,0 +1,15 @@
+﻿@{
+    ViewData["Title"] = "Wishlist";
+}
+
+<div class="container page-content">
+    <h1>Your wishlist</h1>
+    <p id="wishEmpty" hidden>You have not saved anything yet. Press the heart on a product to save it here.</p>
+    <p><a href="/Products">Continue shopping</a></p>
+    <div id="wishGrid" class="grid" aria-live="polite"></div>
+    <noscript><p>Please turn on JavaScript in your browser to use the wishlist.</p></noscript>
+</div>
+
+@section Scripts {
+    <script src="~/js/wishlist-page.js" asp-append-version="true"></script>
+}

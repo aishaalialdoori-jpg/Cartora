@@ -3,24 +3,24 @@
 
     var title = code switch
     {
-        404 => "We can't find that page",
+        404 => "We cannot find that page",
         429 => "Too many requests",
         _ => "Something went wrong"
     };
     var text = code switch
     {
-        404 => "The link may be old, or the page may not be ready yet. Let's get you back to shopping.",
-        429 => "You've made a lot of requests in a short time. Please wait a minute and try again.",
+        404 => "The link may be old, or the page may not be ready yet. Let us get you back to shopping.",
+        429 => "You have made a lot of requests in a short time. Please wait a minute and try again.",
         _ => "Please try again in a moment."
     };
 
     ViewData["Title"] = title;
 }
 
-<section class="container" style="text-align:center; padding:4rem 0;">
-    <span class="badge badge-deal">@code</span>
-    <h1 style="margin-top:.8rem;">@title</h1>
-    <p style="color:var(--muted); max-width:46ch; margin:0 auto 1.6rem;">@text</p>
+<section class="container status-page">
+    <p class="status-code">@code</p>
+    <h1>@title</h1>
+    <p class="status-text">@text</p>
     <a class="btn btn-primary" href="/">Back to home</a>
     <a class="btn btn-outline" href="/Products">Browse products</a>
 </section>

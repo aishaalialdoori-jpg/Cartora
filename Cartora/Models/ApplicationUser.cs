@@ -6,11 +6,14 @@ namespace Cartora.Models
     {
         public string FullName { get; set; } = string.Empty;
 
-        // "Customer", "BusinessBuyer", "Seller", or "Admin"
-        // We also use Identity Roles for permissions, but this field makes it
-        // fast to check "what kind of account is this" without an extra lookup.
-        // BusinessBuyer and Seller are used later (Part 15: B2B and C2C).
+        // What kind of account the person asked for: "Customer", "BusinessBuyer", "Seller" or "Admin".
+        // Business buyer and seller accounts only get their special role once the store approves them
+        // (the role is what actually gives access; this field records what was requested).
         public string AccountType { get; set; } = "Customer";
+
+        // For business buyers and sellers
+        public string? BusinessName { get; set; }
+        public string? TaxRegistrationNumber { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }

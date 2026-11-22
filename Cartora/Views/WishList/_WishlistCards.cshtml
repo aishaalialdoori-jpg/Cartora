@@ -1,0 +1,5 @@
+﻿@model List<Product>
+@foreach (var p in Model)
+{
+    <partial name="_ProductCard" model="p" />
+}

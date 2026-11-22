@@ -1,14 +1,10 @@
-﻿/* ---------- the always-visible bar ---------- */
+﻿/* ---------- welcome offer: plain text bar and a plain pop-up ---------- */
+
 .offer-bar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: .6rem;
-    background: linear-gradient(90deg, var(--coral), #ff8a5c);
-    color: var(--navy);
+    background: var(--line);
+    color: var(--ink);
     padding: .5rem 1rem;
-    font-size: .92rem;
+    font-size: .9rem;
     text-align: center;
 }
 
@@ -16,41 +12,21 @@
         display: none;
     }
 
+/* The code is just bold text you can click to copy. No border, pill or colour change. */
 .offer-code {
-    display: inline-flex;
-    align-items: center;
-    gap: .6rem;
+    display: inline;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: .06em;
     cursor: pointer;
-    background: var(--white);
-    color: var(--navy);
-    border: 2px dashed var(--navy);
-    border-radius: 999px;
-    padding: .15rem .3rem .15rem .9rem;
-    font: 700 .9rem var(--font-body);
+    text-decoration: underline;
 }
 
-    .offer-code:hover {
-        background: var(--sun);
-    }
-
-    .offer-code:focus-visible {
-        outline: 3px solid var(--navy);
-        outline-offset: 2px;
-    }
-
-    .offer-code .oc-code {
-        letter-spacing: .08em;
-    }
-
-    .offer-code .oc-label {
-        background: var(--navy);
-        color: var(--white);
-        border-radius: 999px;
-        padding: .2rem .75rem;
-        font-size: .78rem;
-    }
-
-/* ---------- the pop-up ---------- */
 body.modal-open {
     overflow: hidden;
 }
@@ -62,9 +38,7 @@ body.modal-open {
     display: grid;
     place-items: center;
     padding: 1rem;
-    background: rgba(20, 33, 61, .65);
-    backdrop-filter: blur(3px);
-    animation: offer-fade .25s ease;
+    background: rgba(69, 63, 60, .6);
 }
 
     .offer-modal[hidden] {
@@ -73,19 +47,16 @@ body.modal-open {
 
 .offer-card {
     position: relative;
-    width: min(100%, 440px);
-    text-align: center;
+    width: min(100%, 420px);
     background: var(--white);
-    border-radius: 24px;
+    border: 1px solid var(--line);
     padding: 2rem 1.6rem 1.4rem;
-    box-shadow: var(--shadow-lg);
-    animation: offer-pop .35s cubic-bezier(.2, 1.2, .4, 1);
-    border-top: 8px solid var(--coral);
 }
 
     .offer-card h2 {
-        font-size: 1.6rem;
-        margin: .7rem 0 .4rem;
+        font-size: 1.5rem;
+        margin: 0 0 .5rem;
+        padding-right: 3rem;
     }
 
 .offer-sub {
@@ -93,53 +64,34 @@ body.modal-open {
     margin: 0 0 1.2rem;
 }
 
-.offer-art {
-    font-size: 3rem;
-    line-height: 1;
-    margin-bottom: .6rem;
-}
-
 .offer-close {
     position: absolute;
-    top: .7rem;
-    right: .8rem;
-    width: 38px;
-    height: 38px;
+    top: .8rem;
+    right: .9rem;
     border: 0;
-    border-radius: 50%;
-    background: var(--cloud);
-    color: var(--navy);
-    font-size: 1.5rem;
-    line-height: 1;
+    background: none;
+    color: var(--ink);
+    font: 600 .9rem var(--font-body);
+    text-decoration: underline;
     cursor: pointer;
 }
 
-    .offer-close:hover {
-        background: var(--sun);
-    }
-
-.ticket {
+.offer-code-line {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: .8rem;
     flex-wrap: wrap;
-    background: #FFF4F0;
-    border: 3px dashed var(--coral);
-    border-radius: 16px;
+    border: 1px solid var(--line);
     padding: .8rem .9rem;
-    margin-bottom: 1.2rem;
+    margin: 0 0 1.2rem;
 }
 
 .ticket-code {
     flex: 1;
-    font: 700 1.6rem var(--font-head);
-    letter-spacing: .12em;
-    color: var(--navy);
-}
-
-.ticket .btn {
-    padding: .65rem 1.2rem;
+    font: 700 1.4rem var(--font-head);
+    letter-spacing: .1em;
+    color: var(--ink);
 }
 
 .offer-actions {
@@ -159,45 +111,8 @@ body.modal-open {
     margin: 1rem 0 0;
 }
 
-@keyframes offer-fade {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes offer-pop {
-    from {
-        opacity: 0;
-        transform: translateY(18px) scale(.94);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
 @media (max-width: 480px) {
-    .ticket {
-        justify-content: center;
-    }
-
-    .ticket-code {
-        text-align: center;
-        flex-basis: 100%;
-    }
-
-    .ticket .btn {
+    .offer-code-line .btn {
         width: 100%;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .offer-modal, .offer-card {
-        animation: none;
     }
 }

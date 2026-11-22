@@ -3,16 +3,16 @@
     ViewData["Title"] = "Something went wrong";
 }
 
-<section class="container" style="text-align:center; padding:4rem 0;">
-    <span class="badge badge-deal">500</span>
-    <h1 style="margin-top:.8rem;">Something went wrong on our side</h1>
-    <p style="color:var(--muted); max-width:46ch; margin:0 auto 1.2rem;">
-        We're sorry. The problem has been recorded and we'll look into it. Your cart is safe. Please try again in a moment.
+<section class="container status-page">
+    <p class="status-code">500</p>
+    <h1>Something went wrong on our side</h1>
+    <p class="status-text">
+        We are sorry. The problem has been recorded and we will look into it. Your cart is safe. Please try again in a moment.
     </p>
 
     @if (Model?.ShowRequestId == true)
     {
-        <p class="hint" style="color:var(--muted); font-size:.85rem;">Reference for support: <code>@Model.RequestId</code></p>
+        <p class="status-ref">Reference for support: <code>@Model.RequestId</code></p>
     }
 
     <a class="btn btn-primary" href="/">Back to home</a>

@@ -21,21 +21,21 @@
 }
 
 @media (max-width: 959px) {
-    /* on phones the order summary comes first, like most stores */
-    .co-summary {
+    /* on phones the order summary comes first, like most stores */ .co-summary {
         order: -1;
     }
 }
 
-.co-card, .co-summary {
+.co-card,
+.co-summary {
     background: var(--white);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-radius: 2px;
     padding: 1.3rem;
     margin-bottom: 1rem;
 }
 
-    .co-card h2, .co-summary h2 {
+    .co-card h2,
+    .co-summary h2 {
         font-size: 1.15rem;
     }
 
@@ -49,7 +49,8 @@
         text-align: center;
     }
 
-.co-card .field, .co-summary .field {
+.co-card .field,
+.co-summary .field {
     margin-bottom: 1rem;
 }
 
@@ -78,8 +79,9 @@ textarea.input {
     white-space: nowrap;
 }
 
-/* payment choice */
-.pay-options {
+
+
+/* payment choice */ .pay-options {
     border: 0;
     padding: 0;
     margin: 0;
@@ -93,9 +95,8 @@ textarea.input {
     align-items: flex-start;
     cursor: pointer;
     border: 2px solid var(--line);
-    border-radius: 14px;
+    border-radius: 2px;
     padding: .9rem 1rem;
-    transition: border-color .15s ease, background .15s ease;
 }
 
     .pay-option:hover {
@@ -104,7 +105,7 @@ textarea.input {
 
     .pay-option:has(input:checked) {
         border-color: var(--coral);
-        background: #FFF4F0;
+        background: #FFFFFF;
     }
 
     .pay-option input {
@@ -130,8 +131,9 @@ textarea.input {
         cursor: wait;
     }
 
-/* order summary */
-.co-lines {
+
+
+/* order summary */ .co-lines {
     display: flex;
     flex-direction: column;
     gap: .8rem;
@@ -151,7 +153,7 @@ textarea.input {
         width: 56px;
         height: 56px;
         object-fit: cover;
-        border-radius: 10px;
+        border-radius: 2px;
         background: var(--cloud);
     }
 
@@ -210,7 +212,7 @@ textarea.input {
 }
 
     .code-msg.ok {
-        color: #137a4a;
+        color: #736B63;
         font-weight: 600;
     }
 
@@ -229,7 +231,7 @@ textarea.input {
 }
 
     .co-totals .sum-row.discount {
-        color: #137a4a;
+        color: #736B63;
         font-weight: 600;
     }
 
@@ -241,8 +243,9 @@ textarea.input {
         color: var(--navy);
     }
 
-/* thank-you page */
-.thanks {
+
+
+/* thank-you page */ .thanks {
     text-align: center;
     max-width: 640px;
     margin: 1rem auto 0;
@@ -280,7 +283,7 @@ textarea.input {
     .receipt-lines img {
         width: 56px;
         height: 56px;
-        border-radius: 10px;
+        border-radius: 2px;
         object-fit: cover;
         background: var(--cloud);
     }

@@ -21,13 +21,13 @@ namespace Cartora.Controllers
             var activeProducts = _db.Products
                 .AsNoTracking()
                 .Include(p => p.Images)
-                .Where(p => p.IsActive);
+                .Where(p => p.IsActive && p.IsApproved);
 
             var categories = await _db.Categories
                 .AsNoTracking()
                 .Where(c => c.IsActive)
                 .OrderBy(c => c.DisplayOrder)
-                .Include(c => c.Products.Where(p => p.IsActive))
+                .Include(c => c.Products.Where(p => p.IsActive && p.IsApproved))
                     .ThenInclude(p => p.Images)
                 .ToListAsync();
 
@@ -60,11 +60,11 @@ namespace Cartora.Controllers
                     .Where(p => p.OldPrice != null && p.OldPrice > p.Price)
                     .Take(8).ToListAsync(),
 
-                Brands = await _db.Products
-                    .Where(p => p.IsActive && p.Brand != null)
-                    .Select(p => p.Brand!)
-                    .Distinct()
-                    .OrderBy(b => b)
+                Brands = await _db.Products.AsNoTracking()
+                    .Where(p => p.IsActive && p.IsApproved && p.Brand != null && p.Brand != "")
+                    .GroupBy(p => p.Brand!)
+                    .Select(g => new BrandTile { Name = g.Key, Count = g.Count() })
+                    .OrderBy(b => b.Name)
                     .ToListAsync()
             };
 

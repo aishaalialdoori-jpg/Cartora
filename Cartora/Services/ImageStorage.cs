@@ -1,11 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
-using MimeKit;
-using System.Data;
-using System.Runtime.InteropServices;
-
-namespace Cartora.Services
+﻿namespace Cartora.Services
 {
     // Saves and deletes uploaded pictures safely.
     // We never trust the file name or the "content type" the browser sends.
@@ -14,11 +7,11 @@ namespace Cartora.Services
     {
         public const long MaxBytes = 3 * 1024 * 1024;   // 3 MB per photo
 
-        private readonly IWebHostEnvironment _env;
+        private readonly string _root;
 
-        public ImageStorage(IWebHostEnvironment env)
+        public ImageStorage(IWebHostEnvironment env, IConfiguration config)
         {
-            _env = env;
+            _root = UploadsLocation.Resolve(env, config);
         }
 
         // Returns (".jpg" / ".png" / ".webp", null) when the file is fine, or (null, "message") when not
@@ -60,7 +53,7 @@ namespace Cartora.Services
         // Saves the file and returns its web address, for example /uploads/products/red-sneakers-3f9a1c2b.jpg
         public async Task<string> SaveAsync(IFormFile file, string ext, string subFolder, string namePrefix)
         {
-            var folder = Path.Combine(_env.WebRootPath, "uploads", subFolder);
+            var folder = Path.Combine(_root, subFolder);
             Directory.CreateDirectory(folder);
 
             var name = $"{Slug.Make(namePrefix)}-{Guid.NewGuid().ToString("N").Substring(0, 8)}{ext}";
@@ -73,7 +66,7 @@ namespace Cartora.Services
             return $"/uploads/{subFolder}/{name}";
         }
 
-        // Deletes a file we saved. Anything outside our two upload folders is ignored.
+        // Deletes a file we saved. Anything outside our upload folders is ignored.
         public void Delete(string? webPath)
         {
             if (string.IsNullOrWhiteSpace(webPath)) return;
@@ -81,11 +74,12 @@ namespace Cartora.Services
             string? sub = null;
             if (webPath.StartsWith("/uploads/products/", StringComparison.OrdinalIgnoreCase)) sub = "products";
             else if (webPath.StartsWith("/uploads/categories/", StringComparison.OrdinalIgnoreCase)) sub = "categories";
+            else if (webPath.StartsWith("/uploads/sell-requests/", StringComparison.OrdinalIgnoreCase)) sub = "sell-requests";
             if (sub == null) return;
 
             try
             {
-                var fullPath = Path.Combine(_env.WebRootPath, "uploads", sub, Path.GetFileName(webPath));
+                var fullPath = Path.Combine(_root, sub, Path.GetFileName(webPath));
                 if (File.Exists(fullPath)) File.Delete(fullPath);
             }
             catch

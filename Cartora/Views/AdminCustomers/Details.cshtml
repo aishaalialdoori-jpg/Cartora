@@ -58,13 +58,38 @@
             </dl>
         </section>
 
+        @if (u.AccountType == "BusinessBuyer" || u.AccountType == "Seller")
+        {
+            <section class="a-card">
+                <h2>@(u.AccountType == "Seller" ? "Seller" : "Business buyer") account</h2>
+                <dl class="kv">
+                    <dt>Business name</dt><dd>@(string.IsNullOrEmpty(u.BusinessName) ? "Not given" : u.BusinessName)</dd>
+                    <dt>Tax registration number</dt><dd>@(string.IsNullOrEmpty(u.TaxRegistrationNumber) ? "Not given" : u.TaxRegistrationNumber)</dd>
+                    <dt>Status</dt><dd>@(Model.Approved ? "Approved" : "Waiting for your approval")</dd>
+                </dl>
+                <div class="row-actions" style="margin-top:.8rem;">
+                    @if (!Model.Approved)
+                    {
+                        <form method="post" action="/Admin/Customers/Approve/@u.Id">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                        </form>
+                    }
+                    <form method="post" action="/Admin/Customers/Reject/@u.Id" data-confirm="Set this account back to a normal customer?">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger btn-sm">@(Model.Approved ? "Remove access" : "Reject")</button>
+                    </form>
+                </div>
+            </section>
+        }
+
         <section class="a-card">
             <h2>Account access</h2>
             @if (Model.Locked)
             {
                 <form method="post" action="/Admin/Customers/Unlock/@u.Id">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-teal btn-sm">Unlock account</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Unlock account</button>
                 </form>
             }
             else
